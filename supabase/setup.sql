@@ -186,7 +186,7 @@ begin
   select * into it from items where id = p_item and active and gf_id = v_partner;
   if not found then raise exception '살 수 없는 아이템이야'; end if;
   bal := gth_heart_balance(auth.uid());
-  if bal < it.price then raise exception '하트가 부족해 (보유 ♥%, 필요 ♥%)', bal, it.price; end if;
+  if bal < it.price then raise exception '하트가 부족해 (보유 %하트, 필요 %하트)', bal, it.price; end if;
   insert into purchases (item_id, buyer_id, gf_id, title, icon, price)
     values (it.id, auth.uid(), it.gf_id, it.title, it.icon, it.price) returning id into pid;
   return pid;
@@ -242,7 +242,7 @@ begin
     elsif new.status = 'reported' then
       perform gth_notify(new.giver_id, new.doer_id, 'requested', '미션 성공 요청', gth_nick(new.doer_id) || ': ' || new.title, new.id);
     elsif new.status = 'done' then
-      perform gth_notify(new.doer_id, new.giver_id, 'done', '미션 성공! ♥+' || new.hearts, new.title, new.id);
+      perform gth_notify(new.doer_id, new.giver_id, 'done', '미션 성공! +' || new.hearts || '하트', new.title, new.id);
     elsif new.status = 'accepted' and old.status = 'reported' then
       perform gth_notify(new.doer_id, new.giver_id, 'redo', '다시 해달래', new.title, new.id);
     end if;
@@ -260,9 +260,9 @@ declare bf uuid;
 begin
   if tg_table_name = 'items' then
     select partner_id into bf from profiles where id = new.gf_id;
-    if bf is not null then perform gth_notify(bf, new.gf_id, 'shop_new', '상점에 새 아이템', new.title || ' · ♥' || new.price, new.id); end if;
+    if bf is not null then perform gth_notify(bf, new.gf_id, 'shop_new', '상점에 새 아이템', new.title || ' · ' || new.price || '하트', new.id); end if;
   elsif tg_op = 'INSERT' then
-    perform gth_notify(new.gf_id, new.buyer_id, 'bought', gth_nick(new.buyer_id) || ' 아이템 구매', new.title || ' · ♥' || new.price, new.id);
+    perform gth_notify(new.gf_id, new.buyer_id, 'bought', gth_nick(new.buyer_id) || ' 아이템 구매', new.title || ' · ' || new.price || '하트', new.id);
   elsif new.status = 'given' and old.status is distinct from 'given' then
     perform gth_notify(new.buyer_id, new.gf_id, 'given', '아이템 받기 완료', new.title, new.id);
   end if;
@@ -301,13 +301,80 @@ begin
 end $$;
 
 -- =====================================================================
+-- 4-2) 프로필 사진 · 아이디 변경 · 내 장소 · 위치 공유
+-- =====================================================================
+alter table public.profiles add column if not exists avatar text;          -- 작은 JPEG 사진 (data URL)
+alter table public.profiles add column if not exists login_email text;     -- 로그인용 내부 이메일 (아이디를 바꿔도 그대로)
+update public.profiles set login_email = username || '@gth.app' where login_email is null;
+alter table public.profiles drop constraint if exists profiles_avatar_size;
+alter table public.profiles add constraint profiles_avatar_size check (avatar is null or char_length(avatar) < 200000);
+alter table public.profiles drop constraint if exists profiles_username_format;
+alter table public.profiles add constraint profiles_username_format check (username ~ '^[a-z0-9_]{3,20}$') not valid;
+alter table public.profiles drop constraint if exists profiles_nickname_len;
+alter table public.profiles add constraint profiles_nickname_len check (char_length(nickname) between 1 and 10) not valid;
+
+-- 아이디 → 로그인 이메일 찾기 (아이디를 바꿔도 로그인되게)
+create or replace function public.login_email(p_username text)
+returns text language sql stable security definer set search_path = public as $$
+  select login_email from profiles where username = lower(trim(p_username))
+$$;
+
+-- 내 장소 (집, 학교 …): 만든 사람과 연인이 같이 봄
+create table if not exists public.places (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  kind text not null,
+  name text not null check (char_length(name) between 1 and 20),
+  lat double precision not null,
+  lng double precision not null,
+  created_at timestamptz default now()
+);
+alter table public.places enable row level security;
+drop policy if exists "places couple read" on public.places;
+create policy "places couple read" on public.places
+  for select using (owner_id = auth.uid() or owner_id = (select partner_id from public.profiles where id = auth.uid()));
+drop policy if exists "places own write" on public.places;
+create policy "places own write" on public.places
+  for insert with check (owner_id = auth.uid());
+drop policy if exists "places own update" on public.places;
+create policy "places own update" on public.places
+  for update using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+drop policy if exists "places own delete" on public.places;
+create policy "places own delete" on public.places
+  for delete using (owner_id = auth.uid());
+
+-- 위치 공유: 공유를 켠 사람의 위치만 연인이 볼 수 있음
+create table if not exists public.locations (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  lat double precision not null,
+  lng double precision not null,
+  sharing boolean not null default true,
+  updated_at timestamptz default now()
+);
+alter table public.locations enable row level security;
+drop policy if exists "locations read" on public.locations;
+create policy "locations read" on public.locations
+  for select using (user_id = auth.uid() or (sharing and user_id = (select partner_id from public.profiles where id = auth.uid())));
+drop policy if exists "locations own insert" on public.locations;
+create policy "locations own insert" on public.locations
+  for insert with check (user_id = auth.uid());
+drop policy if exists "locations own update" on public.locations;
+create policy "locations own update" on public.locations
+  for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "locations own delete" on public.locations;
+create policy "locations own delete" on public.locations
+  for delete using (user_id = auth.uid());
+
+-- =====================================================================
 -- 5) 권한 (최근 Supabase는 자동으로 안 줘서 꼭 필요해. 실제 접근 범위는 위의 RLS가 정해)
 -- =====================================================================
 grant usage on schema public to anon, authenticated;
 grant select on public.profiles to anon;
 grant select, insert on public.profiles to authenticated;
 revoke update on public.profiles from authenticated, anon;
-grant update (nickname) on public.profiles to authenticated;
+grant update (nickname, avatar, username) on public.profiles to authenticated;
+grant select, insert, update, delete on public.places to authenticated;
+grant select, insert, update, delete on public.locations to authenticated;
 grant select, insert, update, delete on public.missions to authenticated;
 grant select, insert, update, delete on public.items to authenticated;
 grant select on public.purchases to authenticated;
@@ -325,6 +392,8 @@ revoke all on function public.gth_nick(uuid) from public, anon, authenticated;
 grant execute on function public.link_partner(text) to authenticated;
 grant execute on function public.buy_item(uuid) to authenticated;
 grant execute on function public.save_push_subscription(text, text, text) to authenticated;
+revoke all on function public.login_email(text) from public;
+grant execute on function public.login_email(text) to anon, authenticated;
 
 -- =====================================================================
 -- 6) 실시간 업데이트 켜기
@@ -332,7 +401,7 @@ grant execute on function public.save_push_subscription(text, text, text) to aut
 do $$
 declare t text;
 begin
-  foreach t in array array['missions','items','purchases','notifications'] loop
+  foreach t in array array['missions','items','purchases','notifications','places','locations','profiles'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;

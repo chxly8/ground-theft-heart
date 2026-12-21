@@ -67,6 +67,29 @@ export async function sendWebPush(sub: { endpoint: string; p256dh: string; auth:
   });
 }
 
+// 받는 사람 기준 진행 중 미션 현황 (폰 알림창 표시용)
+export async function statusFor(uid: string, get: (path: string) => Promise<any[]>) {
+  const ms = await get(`/rest/v1/missions?select=title,status,deadline,hearts,giver_id,doer_id&or=(giver_id.eq.${uid},doer_id.eq.${uid})&status=neq.done&order=created_at.desc`);
+  const now = Date.now();
+  const live = ms.filter((m) => !(m.deadline && new Date(m.deadline).getTime() < now && m.status !== "reported"));
+  if (!live.length) return null;
+  const isGf = live[0].giver_id === uid, bf = isGf ? live[0].doer_id : uid;
+  const done = await get(`/rest/v1/missions?select=hearts&doer_id=eq.${bf}&status=eq.done`);
+  const spent = await get(`/rest/v1/purchases?select=price&buyer_id=eq.${bf}`);
+  const bal = done.reduce((a, x) => a + (x.hearts || 0), 0) - spent.reduce((a, x) => a + (x.price || 0), 0);
+  const lab: Record<string, string> = isGf ? { new: "수락 대기", accepted: "진행 중", reported: "성공 요청 왔어!" } : { new: "새 퀘스트", accepted: "진행 중", reported: "확인 대기" };
+  const left = (d: string | null) => {
+    if (!d) return "";
+    const s = (new Date(d).getTime() - now) / 1000; if (s <= 0) return " · 시간 초과";
+    const h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60);
+    return h ? ` · ${h}시간 ${mi}분 남음` : ` · ${Math.max(mi, 1)}분 남음`;
+  };
+  return {
+    title: `GTH · ${isGf ? "보낸" : "진행 중"} 미션 ${live.length}개 · ${bal}♥`,
+    body: live.slice(0, 4).map((m) => `${m.title} · ${lab[m.status] ?? m.status}${left(m.deadline)}`).join("\n") + (live.length > 4 ? `\n외 ${live.length - 4}개` : ""),
+  };
+}
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -96,11 +119,13 @@ if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const notes = await (await fetch(`${url}/rest/v1/notifications?select=*&from_id=eq.${user.id}&pushed=eq.false&created_at=gte.${encodeURIComponent(since)}&order=created_at.asc`, { headers: admin })).json();
     let sent = 0, failed = 0;
+    const get = async (path: string) => { const r = await (await fetch(`${url}${path}`, { headers: admin })).json(); return Array.isArray(r) ? r : []; };
     for (const n of Array.isArray(notes) ? notes : []) {
-      const subs = await (await fetch(`${url}/rest/v1/push_subscriptions?select=*&user_id=eq.${n.to_id}`, { headers: admin })).json();
-      for (const s of Array.isArray(subs) ? subs : []) {
+      const subs = await get(`/rest/v1/push_subscriptions?select=*&user_id=eq.${n.to_id}`);
+      const status = subs.length ? await statusFor(n.to_id, get).catch(() => null) : null;
+      for (const s of subs) {
         try {
-          const r = await sendWebPush(s, { title: n.title, body: n.body ?? "", tag: n.id, kind: n.kind, url: "./" }, vapid);
+          const r = await sendWebPush(s, { title: n.title, body: n.body ?? "", tag: n.id, kind: n.kind, url: "./", status }, vapid);
           if (r.ok) sent++; else { failed++; if (r.status === 404 || r.status === 410) await fetch(`${url}/rest/v1/push_subscriptions?id=eq.${s.id}`, { method: "DELETE", headers: admin }); }
         } catch { failed++; }
       }
