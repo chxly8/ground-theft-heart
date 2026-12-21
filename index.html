@@ -16,6 +16,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Bowlby+One&family=Do+Hyeon&family=Nanum+Brush+Script&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -203,8 +204,9 @@ input,textarea{font-size:16px}
 <!-- ===== 메인 지도 ===== -->
 <style>
 #app{position:fixed;inset:0;z-index:10;background:var(--bg)}
-#map{position:absolute;inset:0;background:#d6d8ff}
-#map .leaflet-tile-pane{mix-blend-mode:multiply;filter:saturate(.72) contrast(1.08) brightness(1.02)}
+#map{position:absolute;inset:0;background:#b6baf0}
+#map.osm{background:#d6d8ff}
+#map.osm .leaflet-tile-pane{mix-blend-mode:multiply;filter:saturate(.5) contrast(1.06) brightness(1.04)}
 #map.virt{background:#eef0ff}
 #map.virt .leaflet-tile-pane{mix-blend-mode:normal;filter:none}
 .leaflet-control-attribution{font-size:10px;background:#ffffffa8!important}
@@ -388,6 +390,8 @@ input,textarea{font-size:16px}
 <section id="fatal" class="screen hidden"><div class="wrap"><div data-logo></div><div class="panel" style="padding-top:18px"><p id="fatalMsg" class="center" style="margin:0"></p></div></div></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
 {
@@ -613,8 +617,8 @@ const Remote = {
 let B, me = null, missions = [], map = null, myPos = null, myMarker = null, firstFix = true;
 const markers = new Map();
 let unsub = null, pollT = null, linkT = null, isUp = false, role = 'gf', routeLines = [];
-let watchId = null, realPos = null, heading = 0, virtual = store.get('virtual', false), vpos = store.get('vpos', null);
-let realLayer = null, virtLayer = null, tileOk = false, tileErr = 0;
+let watchId = null, realPos = null, heading = 0, virtual = store.get('virtual2', false), autoVirtual = false, vpos = store.get('vpos', null);
+let gtaLayer = null, osmLayer = null, virtLayer = null, tileOk = false, tileErr = 0;
 
 /* ---------- 화면 전환 ---------- */
 function show(id){
@@ -624,7 +628,7 @@ function show(id){
 function fatal(msg){ $('#fatalMsg').textContent = msg; show('#fatal'); }
 
 const TIPS = [
-  '파란 화살표를 끌면 가상 위치로 옮길 수 있어.',
+  '지도 오른쪽의 ◎ 버튼을 누르면 내 위치로 돌아와.',
   '완료 보고가 오면 ‘확인하고 ♥ 주기’를 눌러줘야 미션이 끝나.',
   '길찾기 버튼을 누르면 카카오맵으로 경로가 열려.',
   '오른쪽 위 숫자는 지금까지 모은 하트야. 그 아래 칸은 진행 중인 미션 수.',
@@ -783,7 +787,52 @@ function startApp(){
   help(isGf() ? `<b>＋ 미션 보내기</b>로 ${esc(me.partner.nickname)}에게 퀘스트를 줘봐.` : `지도의 <b>분홍 블립</b>이 ${esc(me.partner.nickname)}의 퀘스트야.`, 4200);
 }
 
-/* 가상지도: 인터넷 지도 없이 코드로 그리는 도시 블록 */
+/* ---------- GTA 스타일 실제 지도 ----------
+   OpenFreeMap(무료, 키 없음)의 실제 지도 데이터(도로·건물·공원·물·지명)를 받아서
+   GTA VI 지도처럼 직접 색칠해. 데이터는 OpenStreetMap 기반이라 우리 동네 지형이 그대로 나와. */
+const GTA = {bg:'#b6baf0', dim:'#aeb2ec', bld:'#a2a6e6', bldLine:'#9397dc', park:'#a3db9a', water:'#89bdf0', road:'#f6f6ff', major:'#ffffff', path:'#e4e6ff', rail:'#878cd0', label:'#26295e', sub:'#565b9c'};
+function gtaLayers(S, F){
+  const W = stops => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops];
+  const name = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
+  const cls = list => ['in', ['get', 'class'], ['literal', list]];
+  const line = (id, list, color, width, extra = {}) => ({id, type:'line', source:S, 'source-layer':'transportation', filter:cls(list), layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color':color, 'line-width':W(width), ...extra.paint}, ...(extra.minzoom ? {minzoom:extra.minzoom} : {})});
+  return [
+    {id:'bg', type:'background', paint:{'background-color':GTA.bg}},
+    {id:'landuse-dim', type:'fill', source:S, 'source-layer':'landuse', filter:cls(['industrial','railway','commercial','retail']), paint:{'fill-color':GTA.dim}},
+    {id:'landcover-green', type:'fill', source:S, 'source-layer':'landcover', filter:cls(['grass','wood','farmland','wetland']), paint:{'fill-color':GTA.park}},
+    {id:'landuse-green', type:'fill', source:S, 'source-layer':'landuse', filter:cls(['cemetery','pitch','stadium','playground','park','garden','golf_course']), paint:{'fill-color':GTA.park}},
+    {id:'park', type:'fill', source:S, 'source-layer':'park', paint:{'fill-color':GTA.park}},
+    {id:'water', type:'fill', source:S, 'source-layer':'water', paint:{'fill-color':GTA.water}},
+    {id:'waterway', type:'line', source:S, 'source-layer':'waterway', paint:{'line-color':GTA.water, 'line-width':W([10, .8, 16, 6])}},
+    {id:'aeroway', type:'fill', source:S, 'source-layer':'aeroway', filter:['==', ['geometry-type'], 'Polygon'], paint:{'fill-color':'#c4c7f4'}},
+    {id:'building', type:'fill', source:S, 'source-layer':'building', minzoom:13, paint:{'fill-color':GTA.bld, 'fill-outline-color':GTA.bldLine, 'fill-opacity':['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, 1]}},
+    line('road-path', ['path','track'], GTA.path, [15, .8, 18, 3], {minzoom:15, paint:{'line-dasharray':[2, 1.5]}}),
+    line('road-minor', ['minor','service'], GTA.road, [12, .5, 14, 2.4, 16, 8, 18, 22]),
+    line('road-mid', ['tertiary','secondary'], GTA.road, [9, .5, 12, 1.8, 14, 5, 16, 13, 18, 30]),
+    line('road-major', ['primary','trunk','motorway'], GTA.major, [6, .6, 10, 1.8, 12, 3.4, 14, 8, 16, 18, 18, 40]),
+    line('rail', ['rail','transit'], GTA.rail, [12, .7, 16, 2], {minzoom:12, paint:{'line-dasharray':[3, 2]}}),
+    {id:'water-name', type:'symbol', source:S, 'source-layer':'water_name', layout:{'text-field':name, 'text-font':[F.ital], 'text-size':13}, paint:{'text-color':'#35609f', 'text-halo-color':'#d4e7ff', 'text-halo-width':1.2}},
+    {id:'road-name', type:'symbol', source:S, 'source-layer':'transportation_name', minzoom:15, layout:{'symbol-placement':'line', 'text-field':name, 'text-font':[F.bold], 'text-size':W([15, 10, 18, 13]), 'text-max-angle':30}, paint:{'text-color':GTA.sub, 'text-halo-color':GTA.road, 'text-halo-width':1.6}},
+    {id:'place-small', type:'symbol', source:S, 'source-layer':'place', minzoom:12, filter:cls(['suburb','quarter','neighbourhood']), layout:{'text-field':name, 'text-font':[F.bold], 'text-size':W([12, 11, 16, 16]), 'text-transform':'uppercase', 'text-letter-spacing':.08, 'text-max-width':8}, paint:{'text-color':GTA.label, 'text-halo-color':'rgba(238,240,255,.85)', 'text-halo-width':2}},
+    {id:'place-big', type:'symbol', source:S, 'source-layer':'place', maxzoom:13, filter:cls(['city','town']), layout:{'text-field':name, 'text-font':[F.bold], 'text-size':W([6, 12, 12, 22]), 'text-transform':'uppercase', 'text-letter-spacing':.1}, paint:{'text-color':GTA.label, 'text-halo-color':'rgba(238,240,255,.9)', 'text-halo-width':2.4}}
+  ];
+}
+async function makeGtaLayer(){
+  if(!window.maplibregl || !L.maplibreGL) throw new Error('MapLibre 없음');
+  const base = await (await fetch('https://tiles.openfreemap.org/styles/liberty')).json();
+  const key = Object.keys(base.sources || {}).find(k => base.sources[k].type === 'vector');
+  if(!key || !base.glyphs) throw new Error('지도 스타일을 읽지 못함');
+  const fonts = new Set();
+  (base.layers || []).forEach(l => { const f = l.layout && l.layout['text-font']; if(Array.isArray(f)) f.forEach(x => typeof x === 'string' && fonts.add(x)); });
+  const pick = w => [...fonts].find(f => f.includes(w)) || [...fonts][0] || 'Noto Sans Regular';
+  const style = {version:8, glyphs:base.glyphs, sources:{omt:base.sources[key]}, layers:gtaLayers('omt', {bold:pick('Bold'), ital:pick('Italic')})};
+  return L.maplibreGL({
+    style, localIdeographFontFamily:"'Do Hyeon','Noto Sans KR',sans-serif",
+    attributionControl:{customAttribution:'© <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}
+  });
+}
+
+/* 예비 가상지도: 인터넷 지도가 전혀 안 될 때만 */
 const VirtualTiles = window.L && L.GridLayer.extend({
   createTile(c){
     const t = document.createElement('canvas'); t.width = t.height = 256;
@@ -792,12 +841,9 @@ const VirtualTiles = window.L && L.GridLayer.extend({
     g.fillStyle = '#f6f6ff'; g.fillRect(0, 0, 256, 256);
     for(let i = 0; i < 4; i++) for(let j = 0; j < 4; j++){
       const bx = c.x*4 + i, by = c.y*4 + j, r = rnd(bx, by, c.z), x = i*64 + 5, y = j*64 + 5;
-      if(r < .1){
-        g.fillStyle = '#a9dda0'; g.fillRect(x, y, 54, 54);
-        g.fillStyle = '#8fcb86'; g.beginPath(); g.arc(x+18, y+20, 8, 0, 7); g.arc(x+36, y+36, 7, 0, 7); g.arc(x+40, y+14, 5, 0, 7); g.fill();
-      } else {
-        g.fillStyle = '#bcbff2'; g.fillRect(x, y, 54, 54);
-        g.fillStyle = '#a7aae9';
+      if(r < .1){ g.fillStyle = '#a9dda0'; g.fillRect(x, y, 54, 54); }
+      else {
+        g.fillStyle = '#bcbff2'; g.fillRect(x, y, 54, 54); g.fillStyle = '#a7aae9';
         for(let k = 0; k < 3; k++){ const q = rnd(bx*7 + k, by*13 + k, c.z + 9), w = 10 + q*14, h = 10 + ((q*53) % 1)*14; g.fillRect(x + 4 + ((q*31) % 1)*(46 - w), y + 4 + ((q*97) % 1)*(46 - h), w, h); }
       }
     }
@@ -807,42 +853,59 @@ const VirtualTiles = window.L && L.GridLayer.extend({
 
 function initMap(){
   const last = store.get('view', null);
-  map = L.map('map', {zoomControl:false}).setView(last ? last.c : CONFIG.START, last ? last.z : 15);
-  realLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom:20, subdomains:'abcd', attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>'
+  map = L.map('map', {zoomControl:false, maxZoom:20}).setView(last ? last.c : CONFIG.START, last ? last.z : 16);
+  osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:20, maxNativeZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).on('tileload', () => tileOk = true).on('tileerror', () => tileErr++);
   virtLayer = new VirtualTiles({maxZoom:20});
-  setMapType(store.get('maptype', 'real'));
-  setTimeout(() => {
-    if(!tileOk && tileErr > 0 && store.get('maptype', 'real') === 'real'){ setMapType('virtual'); help('실제 지도를 불러오지 못해서 <b>가상지도</b>로 바꿨어.', 4500); }
-  }, 6000);
+  setMapType(store.get('maptype2', 'real'), false);
   map.on('moveend', () => store.set('view', {c:[map.getCenter().lat, map.getCenter().lng], z:map.getZoom()}));
   map.on('contextmenu', e => {
     if(!virtual || !$('#pick').classList.contains('hidden')) return;
     vpos = [e.latlng.lat, e.latlng.lng]; store.set('vpos', vpos); setMyPos(); help('가상 위치를 옮겼어.');
   });
 }
-function setMapType(t){
-  store.set('maptype', t);
-  map.removeLayer(realLayer); map.removeLayer(virtLayer);
-  (t === 'virtual' ? virtLayer : realLayer).addTo(map);
-  $('#map').classList.toggle('virt', t === 'virtual');
+function clearBase(){ [gtaLayer, osmLayer, virtLayer].forEach(l => l && map.hasLayer(l) && map.removeLayer(l)); $('#map').classList.remove('virt', 'osm'); }
+async function setMapType(t, persist = true){
+  if(persist) store.set('maptype2', t);
+  clearBase();
+  if(t === 'virtual'){ virtLayer.addTo(map); $('#map').classList.add('virt'); return; }
+  try{
+    if(!gtaLayer) gtaLayer = await makeGtaLayer();
+    if(store.get('maptype2', 'real') === 'virtual') return;
+    gtaLayer.addTo(map); watchGta();
+  }catch(e){ console.warn('GTA 지도 실패, 기본 지도로', e); useOsm(); }
+}
+function watchGta(){
+  const gl = gtaLayer.getMaplibreMap && gtaLayer.getMaplibreMap();
+  if(!gl || gtaLayer._watched) return;
+  gtaLayer._watched = true;
+  let ok = false;
+  gl.on('data', e => { if(e.dataType === 'source' && (e.tile || e.isSourceLoaded)) ok = true; });
+  setTimeout(() => { if(!ok && map.hasLayer(gtaLayer)) useOsm(); }, 9000);
+}
+function useOsm(){
+  clearBase(); osmLayer.addTo(map); $('#map').classList.add('osm');
+  setTimeout(() => {
+    if(!tileOk && tileErr > 0 && map.hasLayer(osmLayer)){ clearBase(); virtLayer.addTo(map); $('#map').classList.add('virt'); help('실제 지도를 불러오지 못해서 <b>가상지도</b>로 바꿨어.', 4500); }
+  }, 6000);
 }
 
-/* 위치: 실제 GPS 또는 가상 위치 */
+/* 위치: 실제 GPS (안 되면 잠깐 가상 위치) */
 function locate(){
   if(watchId !== null) return;
-  if(!navigator.geolocation) return enableVirtual(true, '이 기기에서는 위치를 쓸 수 없어서');
+  if(!navigator.geolocation) return enableVirtual(true, '이 기기에서는 위치를 쓸 수 없어서', false);
   watchId = navigator.geolocation.watchPosition(p => {
     realPos = [p.coords.latitude, p.coords.longitude];
     if(Number.isFinite(p.coords.heading)) heading = p.coords.heading;
+    if(autoVirtual){ autoVirtual = false; virtual = false; firstFix = true; help('실제 위치를 찾았어.'); }
     if(virtual) return;
     setMyPos();
-    if(firstFix){ firstFix = false; if($('#pick').classList.contains('hidden')) map.setView(realPos, 16); }
+    if(firstFix){ firstFix = false; if($('#pick').classList.contains('hidden')) map.setView(realPos, 17); }
   }, e => {
     navigator.geolocation.clearWatch(watchId); watchId = null;
-    if(!virtual) enableVirtual(true, e.code === 1 ? '위치 권한이 없어서' : '위치를 찾지 못해서');
-  }, {enableHighAccuracy:true, maximumAge:10000, timeout:15000});
+    if(!virtual) enableVirtual(true, e.code === 1 ? '위치 권한이 꺼져 있어서' : '위치를 찾지 못해서', false);
+  }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
 }
 function setMyPos(){
   if(!map) return;
@@ -859,17 +922,23 @@ function setMyPos(){
   $('#vtag').classList.toggle('hidden', !virtual || !$('#pick').classList.contains('hidden'));
   drawRoute(); renderObjective();
 }
-function enableVirtual(on, why){
-  virtual = on; store.set('virtual', on);
+/* persist=true: 사용자가 직접 켠 가상 위치(다음에도 유지) / false: 위치를 못 찾아서 잠깐 켠 것 */
+function enableVirtual(on, why, persist = true){
+  virtual = on; autoVirtual = on && !persist;
+  if(persist) store.set('virtual2', on);
   if(on){
     if(!vpos){ const c = map.getCenter(); vpos = [c.lat, c.lng]; store.set('vpos', vpos); }
     map.setView(vpos, Math.max(map.getZoom(), 16));
-    help(`${why ? esc(why) + ' ' : ''}<b>가상 위치</b>로 테스트할게. 파란 화살표를 끌거나 지도를 길게 눌러서 옮겨봐.`, 6000);
-  } else if(realPos) map.setView(realPos, 16);
+    help(persist ? '<b>가상 위치</b> 켜짐. 파란 화살표를 끌거나 지도를 길게 눌러서 옮겨봐.'
+      : `${esc(why || '')} 잠깐 <b>가상 위치</b>로 보여줄게. 브라우저 설정에서 이 사이트의 <b>위치 허용</b>을 켜고 ◎ 버튼을 누르면 실제 위치로 바뀌어.`, 7000);
+  } else if(realPos) map.setView(realPos, 17);
   else { locate(); help('실제 위치를 찾는 중…'); }
   setMyPos();
 }
-$('#meBtn').onclick = () => { if(myPos) map.flyTo(myPos, 17, {duration:.6}); else if(!virtual){ locate(); help('위치를 찾는 중…'); } };
+$('#meBtn').onclick = () => {
+  if(autoVirtual || (!virtual && !realPos)){ locate(); help('실제 위치를 찾는 중…'); }
+  if(myPos) map.flyTo(myPos, 17, {duration:.6});
+};
 
 function renderBar(){
   const active = missions.filter(m => m.status !== 'done').length;
@@ -1040,21 +1109,22 @@ function openList(){
 let armReset = false;
 function openProfile(){
   openId = null; listOpen = false; drawRoute();
-  const done = missions.filter(m => m.status === 'done').length, mt = store.get('maptype', 'real');
+  const done = missions.filter(m => m.status === 'done').length, mt = store.get('maptype2', 'real');
   const tools = (CONFIG.BETA && CONFIG.BETA.enabled) || B === Local;
   openSheet(`<h2 class="sh">${esc(me.nickname)} <small>@${esc(me.username)}</small><span class="tagl">GTH</span></h2>
     <p class="muted" style="margin:0">${isGf() ? '여친 · 미션 의뢰인' : '남친 · 미션 요원'} · 파트너 ${esc(me.partner.nickname)}</p>
     <div class="stats"><div><b>${done}</b>성공한 미션</div><div><b><span>♥</span>${hearts()}</b>${isGf() ? '준 하트' : '받은 하트'}</div></div>
+    <h3 class="subh">지도 설정</h3>
+      <button class="row" id="tVirt"><span class="t">가상 위치<small>켜면 실제 위치 대신 화살표를 끌어서 이동</small></span><span class="val">${virtual ? '켜짐' : '꺼짐'}</span></button>
+      <button class="row" id="tMap"><span class="t">지도 종류<small>실제 지도는 우리 동네 도로·건물·공원이 그대로 나와</small></span><span class="val">${mt === 'virtual' ? '가상지도' : '실제 지도'}</span></button>
     ${tools ? `<h3 class="subh">테스트 도구</h3>
-      <button class="row" id="tVirt"><span class="t">가상 위치<small>위치 권한 없이 화살표를 끌어서 이동</small></span><span class="val">${virtual ? '켜짐' : '꺼짐'}</span></button>
-      <button class="row" id="tMap"><span class="t">지도 종류<small>가상지도는 인터넷 지도 없이 그려져</small></span><span class="val">${mt === 'virtual' ? '가상지도' : '실제 지도'}</span></button>
       ${isGf() ? '<button class="row" id="tSeed"><span class="t">샘플 미션 3개 보내기<small>지금 내 위치 근처에 만들어져</small></span></button>' : ''}
       ${B === Local ? `<button class="row" id="tReset"><span class="t">${armReset ? '한 번 더 누르면 전부 지워져' : '데모 데이터 전부 지우기'}<small>이 기기에 저장된 계정·미션 초기화</small></span></button>` : ''}` : ''}
     <div class="acts"><button class="btn ghost" id="outBtn">로그아웃</button></div>`);
   $('#outBtn').onclick = logout;
+  $('#tVirt').onclick = () => { enableVirtual(!virtual, null, true); openProfile(); };
+  $('#tMap').onclick = () => { setMapType(store.get('maptype2', 'real') === 'virtual' ? 'real' : 'virtual'); openProfile(); };
   if(!tools) return;
-  $('#tVirt').onclick = () => { enableVirtual(!virtual); openProfile(); };
-  $('#tMap').onclick = () => { setMapType(store.get('maptype', 'real') === 'virtual' ? 'real' : 'virtual'); openProfile(); };
   if($('#tSeed')) $('#tSeed').onclick = async () => { $('#tSeed').disabled = true; try{ await seedSamples(); closeSheet(); help(`<b>${esc(me.partner.nickname)}</b>에게 샘플 미션 3개를 보냈어.`); await refresh(); }catch(e){ help('보내지 못했어: ' + esc(e.message || '')); } };
   if($('#tReset')) $('#tReset').onclick = () => {
     if(!armReset){ armReset = true; return openProfile(); }
