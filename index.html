@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GTH">
+<meta name="description" content="GTH: Grand Theft Heart — 커플 심부름을 GTA 스타일 미션으로 바꿔주는 지도 앱">
+<meta property="og:title" content="GTH: Grand Theft Heart">
+<meta property="og:description" content="심부름이 미션이 되는 곳. 지도에 퀘스트를 찍고 하트로 보상하자.">
+<title>GTH: Grand Theft Heart</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Bowlby+One&family=Do+Hyeon&family=Kaushan+Script&family=Nanum+Brush+Script&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   GTH 디자인 시스템
+   - 바이스시티 노을 팔레트(핑크·오렌지·골드·바이올렛)
+   - 타이틀: Bowlby One / Black Han Sans + 검은 아웃라인 (GTA의 Pricedown 느낌)
+   - HUD: Do Hyeon (좁은 글꼴, GTA V의 Chalet Comprimé 느낌)
+   - 지명: Nanum Brush Script (GTA V의 손글씨 지역명 느낌)
+   ============================================================ */
+:root{
+  --bg:#07070f;--panel:rgba(11,9,24,.84);--panel2:rgba(0,0,0,.72);--line:rgba(255,255,255,.12);
+  --pink:#ff3d8b;--orange:#ff8a3d;--gold:#ffc94a;--violet:#8b3dff;--cyan:#3ec6ff;--green:#59e08f;
+  --ink:#fff;--mute:#aaa6cc;--navy:#141230;
+  --sun:linear-gradient(100deg,#ff3d8b 0%,#ff5f66 45%,#ff9a3d 100%);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --out:2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,0 3px 0 #000,3px 0 0 #000,0 -2px 0 #000,-2px 0 0 #000,4px 5px 0 #000;
+  --cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 'Noto Sans KR',system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,textarea{font-size:16px}
+.hidden{display:none!important}
+.disp{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400}
+.lat{font-family:'Bowlby One','Black Han Sans',sans-serif;font-weight:400}
+.hud{font-family:'Do Hyeon','Noto Sans KR',sans-serif;font-weight:400}
+.brush{font-family:'Nanum Brush Script',cursive}
+.btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 18px;width:100%;font-family:'Do Hyeon',sans-serif;font-size:20px;color:#fff;text-decoration:none;background:var(--sun);text-shadow:1px 1px 0 #0004;clip-path:var(--cut);box-shadow:inset 0 1px 0 #ffffff70,inset 0 -4px 0 #0003;transition:filter .15s,transform .1s}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff40 45%,transparent 60%);transform:translateX(-120%);transition:transform .6s}
+.btn:hover::after{transform:translateX(120%)}
+.btn:active{transform:scale(.98);filter:brightness(1.12)}
+.btn.ghost{background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);text-shadow:none}
+.btn.line{background:transparent;box-shadow:inset 0 0 0 2px #ffffff38;text-shadow:none;clip-path:none}
+.btn:disabled{opacity:.5;pointer-events:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.field{display:block;margin:0 0 14px}
+.field span{display:block;font-family:'Do Hyeon',sans-serif;font-size:15px;color:var(--mute);margin-bottom:5px;letter-spacing:.3px}
+.field input,.field textarea{width:100%;background:rgba(0,0,0,.55);border:0;border-bottom:2px solid var(--line);padding:12px 13px;outline:none;transition:border-color .2s,background .2s}
+.field input:focus,.field textarea:focus{border-image:var(--sun) 1;background:rgba(0,0,0,.8)}
+.field textarea{resize:none;height:74px}
+.err{color:#ff8aa8;font-size:14px;min-height:20px;margin:4px 0 8px;font-weight:700}
+.muted{color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 공용 그라디언트 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gthGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3a6"/><stop offset=".38" stop-color="#ffb347"/><stop offset=".68" stop-color="#ff4f7d"/><stop offset="1" stop-color="#b03cff"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6c2"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#ff9b2e"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- ===== 배경 장면 (노을·스카이라인·야자수) ===== -->
+<style>
+#sky{position:fixed;inset:0;overflow:hidden;background:#0d0624}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+.grain{position:absolute;inset:-50%;opacity:.13;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-4%,3%)}50%{transform:translate(3%,-2%)}75%{transform:translate(-2%,-4%)}}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,#000a 100%);pointer-events:none}
+.logo{display:block;width:min(86vw,360px);margin:0 auto;overflow:visible;filter:drop-shadow(0 10px 24px #0008)}
+.lg-top{font-family:'Bowlby One',sans-serif;font-size:36px;fill:#fff;stroke:#000;stroke-width:10px;paint-order:stroke;stroke-linejoin:round}
+.lg-big{font-family:'Bowlby One',sans-serif;font-size:170px;fill:url(#gthGrad);stroke:#000;stroke-width:16px;paint-order:stroke;stroke-linejoin:round}
+.lg-script{font-family:'Kaushan Script',cursive;font-size:86px;fill:#fff;stroke:#000;stroke-width:11px;paint-order:stroke;stroke-linejoin:round}
+.lg-script2{font-family:'Kaushan Script',cursive;font-size:86px;fill:var(--pink)}
+</style>
+<div id="sky"><svg id="scene" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class="grain"></div><div class="vig"></div></div>
+
+<template id="logoTpl">
+  <svg class="logo" viewBox="0 0 400 270" role="img" aria-label="GTH: Grand Theft Heart">
+    <text class="lg-top" x="200" y="50" text-anchor="middle" textLength="300" lengthAdjust="spacingAndGlyphs">GRAND THEFT</text>
+    <text class="lg-big" x="200" y="200" text-anchor="middle" textLength="372" lengthAdjust="spacingAndGlyphs">GTH</text>
+    <g transform="rotate(-9 290 238)"><text class="lg-script" x="290" y="252" text-anchor="middle">Heart</text><text class="lg-script2" x="290" y="252" text-anchor="middle">Heart</text></g>
+  </svg>
+</template>
+
+<!-- ===== 로딩 ===== -->
+<style>
+#splash{position:fixed;inset:0;z-index:3000;display:flex;flex-direction:column;justify-content:center;padding-bottom:22vh;transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+.tipbox{position:fixed;left:16px;right:16px;bottom:calc(20px + var(--sb));display:flex;align-items:flex-end;gap:14px}
+.tip{flex:1;background:#000c;padding:10px 13px;font-size:13px;line-height:1.5;border-left:3px solid var(--pink)}
+.tip b{font-family:'Do Hyeon',sans-serif;font-weight:400;color:var(--gold);margin-right:6px;font-size:15px}
+.loading{display:flex;align-items:center;gap:9px;font-family:'Do Hyeon',sans-serif;font-size:16px;text-shadow:1px 1px 0 #000;flex:none;padding-bottom:4px}
+.spin{width:22px;height:22px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+</style>
+<div id="splash">
+  <div data-logo></div>
+  <div class="tipbox"><div class="tip" id="tip"></div><div class="loading"><div class="spin"></div>불러오는 중</div></div>
+</div>
+
+<!-- ===== 로그인 / 회원가입 ===== -->
+<style>
+.screen{position:fixed;inset:0;overflow-y:auto;padding:calc(20px + var(--st)) 16px calc(28px + var(--sb))}
+.wrap{max-width:420px;margin:0 auto}
+.screen .logo{width:min(74vw,300px);margin-bottom:6px}
+.tag{text-align:center;font-family:'Nanum Brush Script',cursive;font-size:28px;margin:0 0 18px;text-shadow:2px 2px 0 #000}
+.panel{background:var(--panel);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:0 16px 16px;box-shadow:0 20px 60px #000a;position:relative}
+.panel::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--sun)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 -16px 18px;padding-top:3px}
+.tabs button{padding:14px 0;font-family:'Do Hyeon',sans-serif;font-size:20px;color:#fff;background:#000a;transition:background .2s,color .2s}
+.tabs button.on{background:#fff;color:#000}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.role{position:relative;background:rgba(0,0,0,.55);padding:13px 12px;text-align:left;overflow:hidden;transition:background .2s}
+.role b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:22px;line-height:1.1}
+.role small{color:var(--mute);font-size:12px}
+.role i{position:absolute;right:-6px;bottom:-14px;font-style:normal;font-family:'Bowlby One',sans-serif;font-size:54px;opacity:.12}
+.role.on{background:#fff;color:#000}.role.on small{color:#555}.role.on i{opacity:.18}
+.beta{margin-top:14px}
+.betah{display:flex;align-items:center;justify-content:space-between;font-family:'Do Hyeon',sans-serif;font-size:20px;margin:0 -16px 12px;padding:10px 16px;background:linear-gradient(90deg,#ffc94a,#ff9a3d);color:#000}
+.betah small{font-size:13px;opacity:.7}
+.beta p{margin:10px 0 0}
+.beta code{color:#fff;background:#000;padding:1px 6px;font-size:12px}
+.acts{display:grid;gap:6px;margin-top:12px}
+.acts.two{grid-template-columns:1fr 1fr}
+.beta .acts{margin-top:0}
+.demo{margin-top:12px;padding:10px 12px;background:#000c;border-left:3px solid var(--gold);font-size:13px;color:#ffe7a6}
+</style>
+<section id="auth" class="screen hidden">
+  <div class="wrap">
+    <div data-logo></div>
+    <div class="tag">심부름이 미션이 되는 곳</div>
+    <div class="panel">
+      <div class="tabs"><button id="tabIn" class="on">로그인</button><button id="tabUp">회원가입</button></div>
+      <form id="authForm" autocomplete="on">
+        <label class="field"><span>아이디 · 영문 소문자·숫자 3~20자</span><input id="aId" autocapitalize="none" autocomplete="username" required></label>
+        <label class="field"><span>비밀번호 · 6자 이상</span><input id="aPw" type="password" autocomplete="current-password" required></label>
+        <div id="upOnly" class="hidden">
+          <label class="field"><span>닉네임 · 미션 카드에 표시돼</span><input id="aNick" maxlength="10" placeholder="예: 채린"></label>
+          <div class="field"><span>캐릭터 선택</span></div>
+          <div class="roles">
+            <button type="button" class="role on" data-role="gf"><b>여친</b><small>의뢰인 · 미션을 보냄</small><i>GF</i></button>
+            <button type="button" class="role" data-role="bf"><b>남친</b><small>요원 · 미션을 수행함</small><i>BF</i></button>
+          </div>
+        </div>
+        <div id="aErr" class="err"></div>
+        <button class="btn" id="aBtn">로그인</button>
+      </form>
+    </div>
+    <div id="betaBox" class="panel beta hidden">
+      <div class="betah">베타 테스트 <small>BETA</small></div>
+      <div class="acts two"><button class="btn" id="betaGf" type="button">여친으로 시작</button><button class="btn ghost" id="betaBf" type="button">남친으로 시작</button></div>
+      <p class="muted" id="betaInfo"></p>
+    </div>
+    <div id="demoNote" class="demo hidden">지금은 <b>데모 모드</b>야. 이 기기 안에만 저장돼서 두 계정을 번갈아 로그인하며 테스트할 수 있어. Supabase 주소를 넣으면 서로 다른 폰에서 실시간으로 연결돼.</div>
+  </div>
+</section>
+
+<!-- ===== 커플 연결 ===== -->
+<style>
+.code{font-family:'Bowlby One',monospace;font-size:40px;text-align:center;background:#000;padding:14px 8px;margin:12px 0;letter-spacing:6px}
+.code span{background:linear-gradient(#fff3a6,#ffb347 50%,#ff4f7d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.linkbox h2{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:26px;margin:0 0 6px;padding-top:18px}
+.center{text-align:center}
+.textbtn{color:#fff;text-decoration:underline;padding:12px;display:block;margin:10px auto 0;text-shadow:1px 1px 0 #000}
+</style>
+<section id="link" class="screen hidden">
+  <div class="wrap linkbox">
+    <div data-logo></div>
+    <div class="tag">파트너 연결</div>
+    <div class="panel" id="linkGf">
+      <h2>남친을 초대해줘</h2>
+      <p class="muted" style="margin:0">남친이 회원가입할 때 <b>남친</b>을 고르고 아래 코드를 입력하면 바로 연결돼.</p>
+      <div class="code"><span id="myCode">------</span></div>
+      <button class="btn ghost" id="copyCode">코드 복사</button>
+      <p class="muted center" style="margin:12px 0 0">연결을 기다리는 중… 연결되면 자동으로 넘어가</p>
+    </div>
+    <div class="panel" id="linkBf">
+      <h2>여친 초대코드 입력</h2>
+      <p class="muted" style="margin:0 0 12px">여친 화면에 보이는 6자리 코드를 넣어줘.</p>
+      <label class="field"><span>초대코드</span><input id="codeIn" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:8px;font-size:26px;text-align:center;font-family:'Bowlby One',sans-serif"></label>
+      <div id="lErr" class="err"></div>
+      <button class="btn" id="linkBtn">연결하기</button>
+    </div>
+    <button class="textbtn" id="linkOut">로그아웃</button>
+  </div>
+</section>
+
+<!-- ===== 메인 지도 ===== -->
+<style>
+#app{position:fixed;inset:0;z-index:10;background:var(--bg)}
+#map{position:absolute;inset:0;background:#d6d8ff}
+#map .leaflet-tile-pane{mix-blend-mode:multiply;filter:saturate(.72) contrast(1.08) brightness(1.02)}
+#map.virt{background:#eef0ff}
+#map.virt .leaflet-tile-pane{mix-blend-mode:normal;filter:none}
+.leaflet-control-attribution{font-size:10px;background:#ffffffa8!important}
+.mapfx{position:absolute;inset:0;z-index:450;pointer-events:none;background:radial-gradient(130% 95% at 50% 50%,transparent 60%,rgba(20,6,40,.45) 100%),linear-gradient(180deg,rgba(7,7,15,.55),transparent 18%,transparent 78%,rgba(7,7,15,.7))}
+/* 오른쪽 위: 하트(GTA 현금 자리) + 진행 중 미션 하트 칸(수배 레벨 자리) */
+.hudtop{position:absolute;z-index:1000;right:12px;top:calc(10px + var(--st));display:flex;align-items:flex-start;gap:10px}
+.cashbox{text-align:right}
+.cash{font-family:'Bowlby One',sans-serif;font-size:32px;line-height:1;color:#fff;text-shadow:var(--out)}
+.cash span{color:var(--pink);margin-right:5px}
+.wanted{display:flex;justify-content:flex-end;gap:3px;margin-top:6px}
+.wanted svg{width:15px;height:15px;filter:drop-shadow(1px 1px 0 #000)}
+.wanted path{fill:#ffffff30;stroke:#fff;stroke-width:2}
+.wanted .on path{fill:var(--pink);stroke:#fff}
+.wanted .on{animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
+.av{width:44px;height:44px;font-family:'Black Han Sans',sans-serif;font-size:22px;display:grid;place-items:center;color:#fff;background:#000c;position:relative;clip-path:var(--cut)}
+.av::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--sun)}
+/* 왼쪽 위 도움말 상자 */
+#help{position:absolute;z-index:1500;left:12px;top:calc(12px + var(--st));max-width:min(calc(100% - 172px),320px);background:#000d;padding:10px 13px 10px 15px;font-size:14px;line-height:1.45;opacity:0;transform:translateY(-6px);transition:.25s;pointer-events:none}
+#help::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--sun)}
+#help.on{opacity:1;transform:none}
+#help b{color:var(--pink)}
+.fab{position:absolute;z-index:1000;right:12px;bottom:calc(136px + var(--sb));width:48px;height:48px;background:#000c;display:grid;place-items:center;clip-path:var(--cut)}
+.vtag{position:absolute;z-index:1000;right:12px;bottom:calc(192px + var(--sb));background:var(--cyan);color:#001421;font-family:'Do Hyeon',sans-serif;font-size:15px;padding:5px 10px;clip-path:var(--cut)}
+/* 하단 미션 목표 자막 */
+#obj{position:absolute;z-index:1000;left:14px;right:14px;bottom:calc(84px + var(--sb));text-align:center;font-size:17px;font-weight:700;line-height:1.35;pointer-events:none;text-shadow:0 0 6px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+#obj b{color:#ff6aa6}#obj i{font-style:normal;color:var(--gold)}
+.bar{position:absolute;z-index:1000;left:0;right:0;bottom:0;padding:10px 12px calc(12px + var(--sb));display:flex;gap:6px}
+.bar .btn.ghost{flex:0 0 auto;width:auto;min-width:108px}
+.badge{background:#fff;color:#000;padding:0 7px;font-size:15px;line-height:22px;font-family:'Do Hyeon',sans-serif}
+/* 지도 블립 */
+.blip{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7ab0,#ff3d8b 55%,#d81f6c);border:3px solid #fff;display:grid;place-items:center;position:relative;box-shadow:0 3px 0 #0007,0 8px 18px #0006}
+.blip svg{width:22px;height:22px;filter:drop-shadow(0 1px 0 #0005)}
+.blip i{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font-style:normal;background:#000;color:#fff;font-family:'Do Hyeon',sans-serif;font-size:12px;padding:0 6px;line-height:17px;white-space:nowrap}
+.blip i em{font-style:normal;color:var(--pink)}
+.blip.s-new::after{content:'';position:absolute;inset:-11px;border-radius:50%;border:4px solid var(--pink);animation:pulse 1.4s infinite}
+.blip.s-accepted{background:radial-gradient(circle at 35% 30%,#ffe38a,#ffc94a 55%,#f29b1c)}
+.blip.s-accepted svg *{fill:#1b1200;stroke:#1b1200}
+.blip.s-reported{background:radial-gradient(circle at 35% 30%,#8fe0ff,#3ec6ff 55%,#1a8fd1)}
+@keyframes pulse{from{transform:scale(.75);opacity:1}to{transform:scale(1.55);opacity:0}}
+.me-wrap{position:relative;width:24px;height:24px;display:grid;place-items:center}
+.me-wrap::before{content:'';position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(#3ec6ff55,transparent 70%)}
+.me-wrap.v::after{content:'';position:absolute;inset:-14px;border:2px dashed var(--cyan);border-radius:50%;animation:sp 8s linear infinite}
+.me-dot{width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:24px solid #fff;filter:drop-shadow(1px 2px 0 #0008);position:relative}
+.me-dot::after{content:'';position:absolute;left:-7px;top:7px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:14px solid var(--cyan)}
+</style>
+<section id="app" class="hidden">
+  <div id="map"></div>
+  <div class="mapfx"></div>
+  <div class="hudtop">
+    <div class="cashbox"><div class="cash" id="hearts"><span>♥</span>0</div><div class="wanted" id="wanted" aria-label="진행 중 미션"></div></div>
+    <button class="av" id="avBtn" aria-label="내 정보">?</button>
+  </div>
+  <div id="help"></div>
+  <button class="vtag hidden" id="vtag">가상 위치</button>
+  <button class="fab" id="meBtn" aria-label="내 위치로"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="2.6" fill="#3ec6ff"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="#fff" stroke-width="2.5"/></svg></button>
+  <div id="obj"></div>
+  <div class="bar" id="bar"></div>
+
+  <!-- 위치 찍기 -->
+  <style>
+  #pick{position:absolute;inset:0;z-index:1100;pointer-events:none}
+  #pick>*{pointer-events:auto}
+  .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none!important}
+  .xh{position:absolute;left:50%;top:50%;width:110px;height:110px;transform:translate(-50%,-50%);pointer-events:none!important;border:2px solid #0004;border-radius:50%;background:linear-gradient(#0005,#0005) center/2px 100% no-repeat,linear-gradient(#0005,#0005) center/100% 2px no-repeat}
+  .search{position:absolute;left:12px;right:12px;top:calc(12px + var(--st))}
+  .search form{display:flex;background:#000d;clip-path:var(--cut)}
+  .search input{flex:1;background:transparent;border:0;padding:14px 13px;outline:none}
+  .search button{padding:0 18px;font-family:'Do Hyeon',sans-serif;font-size:17px;color:#000;background:#fff}
+  .results{background:#000e;max-height:40vh;overflow:auto;margin-top:2px}
+  .results button{display:block;width:100%;text-align:left;padding:11px 13px;border-top:1px solid #ffffff14}
+  .results button:active{background:#fff;color:#000}
+  .results small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pickbar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(12px + var(--sb));display:grid;grid-template-columns:1fr 2fr;gap:6px}
+  .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--sb));background:#000d;padding:9px 14px;font-size:14px;white-space:nowrap;pointer-events:none!important}
+  .hint b{color:var(--pink)}
+  </style>
+  <div id="pick" class="hidden">
+    <div class="search">
+      <form id="sForm"><input id="sIn" placeholder="장소 검색 (예: 세탁소, OO역)" enterkeyhint="search"><button>검색</button></form>
+      <div class="results" id="sRes"></div>
+    </div>
+    <div class="xh"></div>
+    <div class="pin"><div class="blip s-new" id="pinBlip"></div></div>
+    <div class="hint">지도를 움직여서 <b>미션 장소</b>에 블립을 맞춰줘</div>
+    <div class="pickbar"><button class="btn ghost" id="pickNo">취소</button><button class="btn" id="pickOk">여기로 정하기</button></div>
+  </div>
+
+  <!-- 바텀시트 (GTA 메뉴 스타일) -->
+  <style>
+  #shade{position:absolute;inset:0;z-index:1200;background:#05030dcc;opacity:0;transition:opacity .25s;pointer-events:none}
+  #shade.on{opacity:1;pointer-events:auto}
+  #sheet{position:absolute;z-index:1300;left:0;right:0;bottom:0;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#120f28f7,#07070ff7);padding:0 14px calc(16px + var(--sb));transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
+  #sheet.on{transform:none}
+  #sheet::before{content:'';position:sticky;top:0;display:block;height:3px;margin:0 -14px;background:var(--sun);z-index:2}
+  .grab{width:44px;height:4px;background:#ffffff33;margin:9px auto 8px}
+  .sh{display:flex;align-items:baseline;gap:10px;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:28px;margin:0 0 12px;line-height:1.15}
+  .sh small{font-family:'Do Hyeon',sans-serif;font-size:15px;color:var(--mute)}
+  .sh .tagl{margin-left:auto;font-family:'Bowlby One',sans-serif;font-size:13px;color:var(--pink);letter-spacing:1px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+  .chip{min-height:44px;padding:0 13px;background:rgba(0,0,0,.6);font-family:'Do Hyeon',sans-serif;font-size:17px;display:flex;align-items:center;gap:7px;box-shadow:inset 0 0 0 1px var(--line)}
+  .chip svg{width:18px;height:18px}
+  .chip.on{background:#fff;color:#000;box-shadow:none}
+  .chip.on svg *{fill:#000;stroke:#000}
+  .chip.on .hp{color:var(--pink)}
+  .wait{padding:13px;text-align:center;background:rgba(0,0,0,.6);font-family:'Do Hyeon',sans-serif;font-size:17px;box-shadow:inset 0 0 0 1px var(--line)}
+  .dots::after{content:'';animation:dots 1.4s steps(4) infinite}
+  @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+  </style>
+  <div id="shade"></div>
+  <div id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+
+  <!-- 미션 카드 / 목록 / 통계 -->
+  <style>
+  .qcard{position:relative;background:linear-gradient(160deg,#1f1a45,#141230 60%);padding:15px 16px 12px;box-shadow:0 12px 34px #000a;overflow:hidden}
+  .qcard::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--sun)}
+  .qcard::after{content:'';position:absolute;right:-40px;top:-40px;width:140px;height:140px;background:radial-gradient(#ff3d8b33,transparent 70%);pointer-events:none}
+  .qtag{position:absolute;top:4px;right:12px;background:var(--pink);color:#fff;font-family:'Do Hyeon',sans-serif;font-size:13px;padding:2px 10px;z-index:1}
+  .qtag.accepted{background:var(--gold);color:#000}.qtag.reported{background:var(--cyan);color:#001421}.qtag.done{background:var(--green);color:#002210}
+  .qhead{display:flex;align-items:center;gap:11px;margin-top:6px}
+  .qj{width:34px;height:34px;background:var(--sun);color:#1a0b26;display:grid;place-items:center;font-family:'Black Han Sans',sans-serif;font-size:20px;flex:none;clip-path:var(--cut)}
+  .qtitle{font-family:'Black Han Sans',sans-serif;font-size:27px;line-height:1.12;word-break:keep-all}
+  .qreward{margin-top:9px;color:#ffd0e3;font-size:14px}
+  .qreward em{font-style:normal;color:var(--pink);font-weight:900;margin-right:2px}
+  .qnote{margin-top:3px;font-size:15px;word-break:keep-all;white-space:pre-wrap}
+  .qfoot{margin-top:11px;padding-top:9px;border-top:1px solid #ffffff1f;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .qplace{font-family:'Nanum Brush Script',cursive;font-size:25px;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dist{font-family:'Do Hyeon',sans-serif;font-size:14px;background:#000;color:var(--gold);padding:1px 7px;margin-left:6px;vertical-align:3px}
+  .qtime{color:var(--mute);font-size:12px;flex:none}
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;background:rgba(0,0,0,.6);margin-bottom:3px;box-shadow:inset 0 0 0 1px #ffffff10;transition:background .15s}
+  .row:active{background:#fff;color:#000}
+  .row .ic{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7ab0,#ff3d8b 55%,#d81f6c);border:2px solid #fff;display:grid;place-items:center;flex:none}
+  .row .ic svg{width:19px;height:19px}
+  .row .ic.accepted{background:radial-gradient(circle at 35% 30%,#ffe38a,#ffc94a 55%,#f29b1c)}.row .ic.accepted svg *{fill:#1b1200;stroke:#1b1200}
+  .row .ic.reported{background:radial-gradient(circle at 35% 30%,#8fe0ff,#3ec6ff 55%,#1a8fd1)}.row .ic.done{background:#3a3850}
+  .row .t{flex:1;font-family:'Do Hyeon',sans-serif;font-size:18px;line-height:1.25}
+  .row .t small{display:block;color:var(--mute);font-family:'Noto Sans KR',sans-serif;font-size:12px}
+  .pill{font-family:'Do Hyeon',sans-serif;font-size:13px;padding:1px 9px;background:var(--pink);color:#fff;flex:none}
+  .pill.accepted{background:var(--gold);color:#000}.pill.reported{background:var(--cyan);color:#001421}.pill.done{background:var(--green);color:#002210}
+  .row .val{font-family:'Do Hyeon',sans-serif;font-size:15px;background:#fff;color:#000;padding:1px 9px;flex:none}
+  .empty{padding:30px 0;text-align:center;color:var(--mute);white-space:pre-line}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:12px 0}
+  .stats div{background:rgba(0,0,0,.6);padding:12px 14px;font-family:'Do Hyeon',sans-serif;font-size:16px;color:var(--mute);box-shadow:inset 0 0 0 1px #ffffff10}
+  .stats b{display:block;font-family:'Bowlby One',sans-serif;font-weight:400;font-size:32px;color:#fff;line-height:1.15;text-shadow:var(--out)}
+  .stats b span{color:var(--pink)}
+  .subh{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:19px;margin:18px 0 8px;color:var(--gold);letter-spacing:.5px}
+  </style>
+
+  <!-- 알림 카드 -->
+  <style>
+  #toast{position:absolute;z-index:1400;left:12px;right:12px;top:calc(64px + var(--st));transform:translateY(-180%);transition:transform .4s cubic-bezier(.2,1.3,.4,1)}
+  #toast.on{transform:none}
+  #toast .qcard{cursor:pointer}
+  </style>
+  <div id="toast"></div>
+
+  <!-- 미션 성공 -->
+  <style>
+  #passed{position:absolute;inset:0;z-index:1600;display:grid;place-items:center;background:radial-gradient(#0000,#000b);opacity:0;pointer-events:none;transition:opacity .35s}
+  #passed.on{opacity:1;pointer-events:auto}
+  #passed .band{position:relative;width:100%;padding:22px 12px 20px;text-align:center;background:linear-gradient(90deg,#0000,#000d 18%,#000d 82%,#0000);overflow:hidden}
+  #passed .band::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,#ffffff22,transparent);transform:skewX(-20deg)}
+  #passed.on .band::after{animation:sweep 1.4s .3s ease-out}
+  @keyframes sweep{to{left:120%}}
+  #passed .pt{display:block;width:min(92vw,560px);margin:0 auto;overflow:visible;transform:scale(1.9);opacity:0;transition:transform .55s cubic-bezier(.2,1.45,.4,1),opacity .2s}
+  #passed.on .pt{transform:none;opacity:1}
+  .pt text{font-family:'Black Han Sans',sans-serif;font-size:112px;fill:url(#goldGrad);stroke:#000;stroke-width:14px;paint-order:stroke;stroke-linejoin:round}
+  #passed .respect{margin-top:6px;font-family:'Bowlby One',sans-serif;font-size:30px;text-shadow:var(--out);opacity:0;transform:translateY(8px);transition:.35s .45s}
+  #passed .respect em{font-style:normal;color:var(--pink)}
+  #passed .sub{margin-top:2px;font-family:'Nanum Brush Script',cursive;font-size:30px;text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .35s .75s}
+  #passed.on .respect,#passed.on .sub{opacity:1;transform:none}
+  #fx{position:absolute;inset:0;z-index:1650;pointer-events:none}
+  </style>
+  <div id="passed"><div class="band">
+    <svg class="pt" viewBox="0 0 600 130" aria-label="미션 성공"><text x="300" y="112" text-anchor="middle">미션 성공</text></svg>
+    <div class="respect" id="passedR"></div><div class="sub" id="passedSub"></div>
+  </div></div>
+  <canvas id="fx"></canvas>
+</section>
+
+<section id="fatal" class="screen hidden"><div class="wrap"><div data-logo></div><div class="panel" style="padding-top:18px"><p id="fatalMsg" class="center" style="margin:0"></p></div></div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+/* =========================================================
+   설정 — Supabase를 연결하려면 URL과 KEY 두 줄만 채우면 돼.
+   비워두면 데모 모드(이 기기에만 저장)로 돌아가.
+   ========================================================= */
+const CONFIG = {
+  SUPABASE_URL: '',          // 예: 'https://abcdxyz.supabase.co'
+  SUPABASE_ANON_KEY: '',     // Project Settings → API → anon public key
+  EMAIL_DOMAIN: 'gth.app',   // 아이디를 내부용 가짜 이메일로 바꿀 때 쓰는 도메인 (바꾸지 않아도 돼)
+  SOUND: true,               // 새 퀘스트·미션 성공 효과음
+  START: [37.5665, 126.9780],// 위치를 모를 때 처음 보여줄 곳 (서울시청)
+  /* 베타테스트 계정 — 로그인 화면에 '여친으로 시작 / 남친으로 시작' 버튼이 생겨.
+     정식으로 쓸 때는 enabled를 false로 바꿔줘 (비밀번호가 코드에 공개돼 있어서). */
+  BETA: {
+    enabled: true,
+    password: 'beta1234',
+    gf: { username: 'beta_gf', nickname: '유나' },
+    bf: { username: 'beta_bf', nickname: '민준' }
+  }
+};
+
+/* ---------- 유틸 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P = 'gth_', mem = {};
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(P+k); return v == null ? d : JSON.parse(v); }catch{ return k in mem ? mem[k] : d; } },
+  set(k, v){ try{ localStorage.setItem(P+k, JSON.stringify(v)); }catch{ mem[k] = v; } }
+};
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const makeCode = () => Array.from({length:6}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const hasJong = n => { n = String(n||''); const c = n.charCodeAt(n.length-1); return c >= 0xAC00 && c <= 0xD7A3 && (c-0xAC00) % 28 > 0; };
+const iga = n => n + (hasJong(n) ? '이가' : '가');
+const iGa = n => n + (hasJong(n) ? '이' : '가');
+const now = () => new Date().toISOString();
+function dist(a, b){ const R=6371000, r=x=>x*Math.PI/180; const dLat=r(b[0]-a[0]), dLng=r(b[1]-a[1]); const h=Math.sin(dLat/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+const fmtD = d => d < 1000 ? Math.round(d)+'m' : (d/1000).toFixed(d < 10000 ? 1 : 0)+'km';
+function ago(iso){ const s=(Date.now()-new Date(iso))/1000; if(s<60) return '방금'; if(s<3600) return Math.floor(s/60)+'분 전'; if(s<86400) return Math.floor(s/3600)+'시간 전'; return Math.floor(s/86400)+'일 전'; }
+const STATUS = { new:'새 퀘스트', accepted:'진행 중', reported:'완료 보고', done:'미션 성공' };
+
+/* 블립 아이콘 (GTA 지도 블립처럼 단색). 저장값은 이모지를 키로 씀 */
+const SVG = {
+  '☕':'<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="#fff"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H15" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 3c-1 1.5 1 2 0 4M12 3c-1 1.5 1 2 0 4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  '👕':'<path d="M8 3 3 6l2 4 2-1v11h10V9l2 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z" fill="#fff"/>',
+  '🏠':'<path d="M3 11.5 12 3l9 8.5h-3V20h-4.5v-6h-3v6H6v-8.5z" fill="#fff"/>',
+  '🛒':'<path d="M2 4h3l2.5 10h10l2-7H6.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><circle cx="9" cy="19" r="2" fill="#fff"/><circle cx="17" cy="19" r="2" fill="#fff"/>',
+  '🍔':'<path d="M4 11a8 6.5 0 0 1 16 0z" fill="#fff"/><rect x="3" y="12.8" width="18" height="2.6" fill="#fff"/><path d="M4 17.2h16v.8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#fff"/>',
+  '📦':'<path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z" fill="#fff"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10" stroke="#d81f6c" stroke-width="1.6" fill="none"/>',
+  '🎁':'<rect x="3" y="9" width="18" height="4" fill="#fff"/><rect x="5" y="13.5" width="14" height="7.5" fill="#fff"/><path d="M12 9c-2-4.5-6.5-4.5-6.5-1.8S10 9 12 9c2 0 6.5 0 6.5-1.8S14 4.5 12 9z" fill="none" stroke="#fff" stroke-width="2"/>',
+  '💗':'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#fff"/>'
+};
+const ICONS = [['☕','커피'],['👕','세탁'],['🏠','집안일'],['🛒','장보기'],['🍔','음식'],['📦','택배'],['🎁','선물'],['💗','기타']];
+const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[k] || SVG['💗']}</svg>`;
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+
+/* ---------- 배경 장면 그리기 ---------- */
+function buildScene(){
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const H0 = 560; // 수평선
+  let s = `<defs>
+    <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0420"/><stop offset=".3" stop-color="#2c0b52"/><stop offset=".55" stop-color="#8e1d6e"/><stop offset=".74" stop-color="#ff4a6e"/><stop offset=".86" stop-color="#ff9246"/><stop offset="1" stop-color="#ffc35a"/></linearGradient>
+    <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b0"/><stop offset=".45" stop-color="#ffb04a"/><stop offset="1" stop-color="#ff3d7a"/></linearGradient>
+    <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1150"/><stop offset=".4" stop-color="#1c0a2e"/><stop offset="1" stop-color="#07070f"/></linearGradient>
+    <linearGradient id="hazeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a7a" stop-opacity="0"/><stop offset="1" stop-color="#ff6a7a" stop-opacity=".45"/></linearGradient>
+    <clipPath id="sunC"><rect x="0" y="0" width="400" height="430"/>`;
+  for(let i = 0, y = 430; y < H0; i++){ const h = 13 - i*1.6; if(h < 3) break; s += `<rect x="0" y="${y + 4 + i}" width="400" height="${h}"/>`; y += 4 + i + h; }
+  s += `</clipPath></defs>
+    <rect width="400" height="${H0}" fill="url(#skyG)"/>`;
+  for(let i = 0; i < 70; i++) s += `<circle cx="${(rnd()*400).toFixed(1)}" cy="${(rnd()*300).toFixed(1)}" r="${(rnd()*1.2+.3).toFixed(2)}" fill="#fff" opacity="${(rnd()*.7+.2).toFixed(2)}"/>`;
+  s += `<circle cx="200" cy="440" r="150" fill="url(#sunG)" clip-path="url(#sunC)"/>`;
+  // 먼 빌딩
+  for(let x = -10; x < 410;){ const w = 14 + rnd()*26, h = 50 + rnd()*120; s += `<rect x="${x.toFixed(1)}" y="${(H0-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#3a1352"/>`; if(rnd() < .25) s += `<rect x="${(x+w/2-1).toFixed(1)}" y="${(H0-h-18).toFixed(1)}" width="2" height="18" fill="#3a1352"/>`; x += w + 1; }
+  s += `<rect y="${H0-90}" width="400" height="90" fill="url(#hazeG)"/>`;
+  // 가까운 빌딩 + 창문
+  for(let x = -6; x < 410;){
+    const w = 22 + rnd()*30, h = 34 + rnd()*90, y = H0 - h;
+    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#1a0829"/>`;
+    for(let wy = y + 6; wy < H0 - 6; wy += 7) for(let wx = x + 4; wx < x + w - 5; wx += 6) if(rnd() < .22) s += `<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="2.6" height="3" fill="${rnd() < .7 ? '#ffd27a' : '#ff6aa6'}" opacity="${(rnd()*.5+.4).toFixed(2)}"/>`;
+    x += w + 2;
+  }
+  // 바다 + 해 반사
+  s += `<rect y="${H0}" width="400" height="${800-H0}" fill="url(#seaG)"/>`;
+  for(let i = 0; i < 16; i++){ const y = H0 + 6 + i*9, w = 150 - i*8 + rnd()*20; s += `<rect x="${(200-w/2).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="2.4" fill="#ff9a5a" opacity="${(.55 - i*.03).toFixed(2)}"/>`; }
+  // 야자수
+  const palm = (x, base, h, lean, k) => {
+    const tx = x + lean, ty = base - h;
+    let p = `<path d="M${x} ${base} Q ${x + lean*.15} ${base - h*.55} ${tx} ${ty}" stroke="#0a0312" stroke-width="${10*k}" fill="none" stroke-linecap="round"/>`;
+    for(const a of [190, 212, 238, 262, 290, 318, 342, 160, 15]){
+      const r = a*Math.PI/180, L = (62 + (a % 4)*7)*k;
+      const ex = tx + Math.cos(r)*L, ey = ty + Math.sin(r)*L*.5 + L*.42;
+      const mx = tx + Math.cos(r)*L*.55, my = ty + Math.sin(r)*L*.55 - 10*k;
+      p += `<path d="M${tx} ${ty} Q ${mx.toFixed(1)} ${(my-7*k).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)} Q ${mx.toFixed(1)} ${(my+7*k).toFixed(1)} ${tx} ${ty+4*k}Z" fill="#0a0312"/>`;
+    }
+    return p;
+  };
+  s += `<path d="M0 800V610c60-14 110-10 150 4s70 20 110 6 100-26 140-10v200z" fill="#0a0312"/>`;
+  s += palm(36, 690, 260, 34, 1.15) + palm(370, 700, 300, -46, 1.25) + palm(318, 720, 190, -24, .9);
+  $('#scene').innerHTML = s;
+}
+
+/* ---------- 효과음 (직접 만든 짧은 신스음) ---------- */
+let ac = null;
+function unlockAudio(){ if(!CONFIG.SOUND) return; try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === 'suspended') ac.resume(); }catch{} }
+addEventListener('pointerdown', unlockAudio, {passive:true});
+function tone(f, t, d, type, v){ const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, ac.currentTime+t); g.gain.linearRampToValueAtTime(v, ac.currentTime+t+.02); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime+t+d); o.connect(g).connect(ac.destination); o.start(ac.currentTime+t); o.stop(ac.currentTime+t+d+.05); }
+function sfx(kind){
+  if(!CONFIG.SOUND || !ac || ac.state !== 'running') return;
+  try{
+    if(kind === 'quest'){ tone(880,0,.12,'square',.05); tone(1320,.1,.24,'square',.05); }
+    if(kind === 'passed'){ [[392,0],[523,.12],[659,.24],[784,.36],[1047,.5]].forEach(([f,t]) => tone(f,t,.55,'sawtooth',.045)); tone(131,0,1,'triangle',.12); tone(196,.36,1,'triangle',.1); }
+    if(kind === 'tick'){ tone(1700,0,.05,'square',.025); }
+  }catch{}
+}
+
+/* ---------- 데모 백엔드 (localStorage) ---------- */
+const Local = {
+  users(){ return store.get('users', []); },
+  async init(){ return store.get('session', null) ? this.me() : null; },
+  async signUp({username, password, nickname, role}){
+    const users = this.users();
+    if(users.some(u => u.username === username)) throw new Error('이미 있는 아이디야');
+    const u = {id:uid(), username, password, nickname, role, invite_code:makeCode(), partner_id:null};
+    users.push(u); store.set('users', users); store.set('session', u.id); return this.me();
+  },
+  async signIn({username, password}){
+    const u = this.users().find(x => x.username === username && x.password === password);
+    if(!u) throw new Error('아이디 또는 비밀번호가 틀렸어');
+    store.set('session', u.id); return this.me();
+  },
+  async signOut(){ store.set('session', null); },
+  async me(){
+    const users = this.users(), u = users.find(x => x.id === store.get('session', null));
+    if(!u) return null;
+    const p = users.find(x => x.id === u.partner_id);
+    const {password, ...rest} = u;
+    return {...rest, partner: p ? {id:p.id, nickname:p.nickname, role:p.role, username:p.username} : null};
+  },
+  async link(code){
+    const users = this.users(), me = users.find(x => x.id === store.get('session', null));
+    if(!me || me.role !== 'bf') throw new Error('남친 계정만 연결할 수 있어');
+    const gf = users.find(x => x.role === 'gf' && x.invite_code === code);
+    if(!gf) throw new Error('초대코드를 찾을 수 없어');
+    if(gf.partner_id && gf.partner_id !== me.id) throw new Error('이미 다른 계정과 연결된 코드야');
+    me.partner_id = gf.id; gf.partner_id = me.id; store.set('users', users); return this.me();
+  },
+  async missions(){
+    const id = store.get('session', null);
+    return store.get('missions', []).filter(m => m.giver_id === id || m.doer_id === id).sort((a,b) => b.created_at.localeCompare(a.created_at));
+  },
+  async create(m){ const all = store.get('missions', []); all.push({...m, id:uid(), status:'new', created_at:now(), updated_at:now()}); store.set('missions', all); },
+  async update(id, patch){ const all = store.get('missions', []); const m = all.find(x => x.id === id); if(m) Object.assign(m, patch, {updated_at:now()}); store.set('missions', all); },
+  async remove(id){ store.set('missions', store.get('missions', []).filter(x => x.id !== id)); },
+  subscribe(cb){ const f = e => { if(e.key && e.key.startsWith(P)) cb(); }; addEventListener('storage', f); return () => removeEventListener('storage', f); }
+};
+
+/* ---------- Supabase 백엔드 ---------- */
+const Remote = {
+  sb: null,
+  email(u){ return `${u}@${CONFIG.EMAIL_DOMAIN}`; },
+  async init(){ const {data} = await this.sb.auth.getSession(); return data.session ? this.me() : null; },
+  async signUp({username, password, nickname, role}){
+    const {data, error} = await this.sb.auth.signUp({email:this.email(username), password});
+    if(error) throw new Error(/registered|exists/i.test(error.message) ? '이미 있는 아이디야' : error.message);
+    if(!data.session) throw new Error('Supabase에서 Authentication → Sign In / Providers → Email의 "Confirm email"을 꺼줘');
+    const {error:e2} = await this.sb.from('profiles').insert({id:data.user.id, username, nickname, role});
+    if(e2) throw new Error(/duplicate/i.test(e2.message) ? '이미 있는 아이디야' : e2.message);
+    return this.me();
+  },
+  async signIn({username, password}){
+    const {error} = await this.sb.auth.signInWithPassword({email:this.email(username), password});
+    if(error) throw new Error('아이디 또는 비밀번호가 틀렸어');
+    const me = await this.me();
+    if(!me) throw new Error('프로필이 없어. 다른 아이디로 다시 가입해줘');
+    return me;
+  },
+  async signOut(){ await this.sb.auth.signOut(); },
+  async me(){
+    const {data:{user}} = await this.sb.auth.getUser();
+    if(!user) return null;
+    const {data} = await this.sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if(!data) return null;
+    let partner = null;
+    if(data.partner_id){ const r = await this.sb.from('profiles').select('id,username,nickname,role').eq('id', data.partner_id).maybeSingle(); partner = r.data; }
+    return {...data, partner};
+  },
+  async link(code){ const {error} = await this.sb.rpc('link_partner', {code}); if(error) throw new Error(error.message); return this.me(); },
+  async missions(){ const {data, error} = await this.sb.from('missions').select('*').order('created_at', {ascending:false}); if(error) throw error; return data || []; },
+  async create(m){ const {error} = await this.sb.from('missions').insert(m); if(error) throw error; },
+  async update(id, patch){ const {error} = await this.sb.from('missions').update({...patch, updated_at:now()}).eq('id', id); if(error) throw error; },
+  async remove(id){ const {error} = await this.sb.from('missions').delete().eq('id', id); if(error) throw error; },
+  subscribe(cb){
+    const ch = this.sb.channel('gth-missions').on('postgres_changes', {event:'*', schema:'public', table:'missions'}, () => cb()).subscribe();
+    return () => this.sb.removeChannel(ch);
+  }
+};
+
+/* ---------- 상태 ---------- */
+let B, me = null, missions = [], map = null, myPos = null, myMarker = null, firstFix = true;
+const markers = new Map();
+let unsub = null, pollT = null, linkT = null, isUp = false, role = 'gf', routeLines = [];
+let watchId = null, realPos = null, heading = 0, virtual = store.get('virtual', false), vpos = store.get('vpos', null);
+let realLayer = null, virtLayer = null, tileOk = false, tileErr = 0;
+
+/* ---------- 화면 전환 ---------- */
+function show(id){
+  for(const s of ['#auth','#link','#app','#fatal']) $(s).classList.toggle('hidden', s !== id);
+  $('#sky').classList.toggle('hidden', id === '#app');
+}
+function fatal(msg){ $('#fatalMsg').textContent = msg; show('#fatal'); }
+
+const TIPS = [
+  '파란 화살표를 끌면 가상 위치로 옮길 수 있어.',
+  '완료 보고가 오면 ‘확인하고 ♥ 주기’를 눌러줘야 미션이 끝나.',
+  '길찾기 버튼을 누르면 카카오맵으로 경로가 열려.',
+  '오른쪽 위 숫자는 지금까지 모은 하트야. 그 아래 칸은 진행 중인 미션 수.',
+  '홈 화면에 추가하면 앱처럼 전체 화면으로 쓸 수 있어.',
+  '보상 하트를 크게 걸수록 미션 성공 화면이 더 화려해져.'
+];
+
+async function boot(){
+  buildScene();
+  const logo = $('#logoTpl').innerHTML;
+  document.querySelectorAll('[data-logo]').forEach(e => e.innerHTML = logo);
+  $('#tip').innerHTML = `<b>TIP</b>${esc(TIPS[Math.floor(Math.random()*TIPS.length)])}`;
+  const t0 = Date.now();
+  const done = cb => setTimeout(() => { $('#splash').classList.add('out'); setTimeout(() => $('#splash').remove(), 500); cb && cb(); }, Math.max(0, 1800 - (Date.now() - t0)));
+  if(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY){
+    if(!window.supabase) return done(() => fatal('Supabase를 불러오지 못했어. 인터넷 연결을 확인해줘.'));
+    Remote.sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    B = Remote;
+  } else B = Local;
+  if(!window.L) return done(() => fatal('지도를 불러오지 못했어. 인터넷 연결을 확인해줘.'));
+  $('#demoNote').classList.toggle('hidden', B !== Local);
+  if(CONFIG.BETA && CONFIG.BETA.enabled){
+    const {gf, bf, password} = CONFIG.BETA;
+    $('#betaBox').classList.remove('hidden');
+    $('#betaInfo').innerHTML = `여친 <code>${esc(gf.username)}</code> · 남친 <code>${esc(bf.username)}</code> · 비밀번호 <code>${esc(password)}</code><br>처음 누르면 두 계정이 자동으로 만들어지고 연결돼. 샘플 미션 3개도 들어 있어.`;
+    $('#betaGf').onclick = () => betaLogin('gf', $('#betaGf'));
+    $('#betaBf').onclick = () => betaLogin('bf', $('#betaBf'));
+  }
+  try{ me = await B.init(); }catch{ me = null; }
+  done(route);
+}
+function route(){
+  clearInterval(linkT);
+  if(!me) return show('#auth');
+  if(!me.partner) return showLink();
+  startApp();
+}
+
+/* ---------- 로그인 / 회원가입 ---------- */
+function setTab(up){
+  isUp = up;
+  $('#tabIn').classList.toggle('on', !up); $('#tabUp').classList.toggle('on', up);
+  $('#upOnly').classList.toggle('hidden', !up);
+  $('#aBtn').textContent = up ? '가입하기' : '로그인';
+  $('#aPw').autocomplete = up ? 'new-password' : 'current-password';
+  $('#aErr').textContent = '';
+}
+$('#tabIn').onclick = () => setTab(false);
+$('#tabUp').onclick = () => setTab(true);
+document.querySelectorAll('.role').forEach(b => b.onclick = () => {
+  role = b.dataset.role;
+  document.querySelectorAll('.role').forEach(x => x.classList.toggle('on', x === b));
+});
+$('#authForm').onsubmit = async e => {
+  e.preventDefault();
+  const username = $('#aId').value.trim().toLowerCase(), password = $('#aPw').value, nickname = $('#aNick').value.trim();
+  const err = $('#aErr'); err.textContent = '';
+  if(!/^[a-z0-9_]{3,20}$/.test(username)) return err.textContent = '아이디는 영문 소문자·숫자·_ 3~20자로 해줘';
+  if(password.length < 6) return err.textContent = '비밀번호는 6자 이상이어야 해';
+  if(isUp && !nickname) return err.textContent = '닉네임을 적어줘';
+  const btn = $('#aBtn'); btn.disabled = true;
+  try{
+    me = isUp ? await B.signUp({username, password, nickname, role}) : await B.signIn({username, password});
+    $('#aPw').value = '';
+    route();
+  }catch(ex){ err.textContent = ex.message || '문제가 생겼어'; }
+  btn.disabled = false;
+};
+
+/* ---------- 베타 계정 ---------- */
+async function betaLogin(r, btn){
+  const {password, gf, bf} = CONFIG.BETA, err = $('#aErr'); err.textContent = '';
+  const label = btn.textContent; btn.disabled = true; btn.textContent = '준비하는 중…';
+  const enter = async u => {
+    try{ return await B.signIn({username:u.username, password}); }
+    catch{ try{ return await B.signUp({...u, password}); }catch(e){ throw new Error(`베타 계정(${u.username})에 들어가지 못했어: ${e.message}`); } }
+  };
+  try{
+    let g = await enter({...gf, role:'gf'});
+    if(!g.partner){
+      const code = g.invite_code; await B.signOut();
+      const b = await enter({...bf, role:'bf'});
+      if(!b.partner) await B.link(code);
+      await B.signOut(); g = await B.signIn({username:gf.username, password});
+    }
+    me = g;
+    if((await B.missions()).length === 0) await seedSamples();
+    if(r === 'bf'){ await B.signOut(); me = await B.signIn({username:bf.username, password}); }
+    route();
+  }catch(e){ err.textContent = e.message || '문제가 생겼어'; err.scrollIntoView({block:'center'}); }
+  btn.disabled = false; btn.textContent = label;
+}
+async function seedSamples(){
+  const v = store.get('view', null);
+  const c = myPos || (map ? [map.getCenter().lat, map.getCenter().lng] : (vpos || (v && v.c) || CONFIG.START));
+  const off = (n, e) => [c[0] + n/111320, c[1] + e/(111320*Math.cos(c[0]*Math.PI/180))];
+  const S = [
+    ['커피 가져다줘', '아이스 아메리카노 부탁해. 너무 졸려', '☕', 1, 280, 170, '동네 카페'],
+    ['드라이클리닝 찾아와줘', '영수증은 현관 서랍에 있어', '👕', 2, -320, -150, '세탁소'],
+    ['책상 조립해줘', '상자에서 꺼내지도 못했어…', '🏠', 3, 60, -200, '우리 집']
+  ];
+  for(const [title, note, icon, hearts, n, e, place] of S){
+    const [lat, lng] = off(n, e);
+    await B.create({giver_id:me.id, doer_id:me.partner.id, title, note, icon, hearts, lat, lng, place});
+  }
+}
+
+/* ---------- 커플 연결 ---------- */
+function showLink(){
+  show('#link');
+  const gf = me.role === 'gf';
+  $('#linkGf').classList.toggle('hidden', !gf); $('#linkBf').classList.toggle('hidden', gf);
+  if(gf){
+    $('#myCode').textContent = me.invite_code || '------';
+    linkT = setInterval(async () => { try{ const m = await B.me(); if(m && m.partner){ me = m; route(); } }catch{} }, 3000);
+  }
+}
+$('#copyCode').onclick = async () => {
+  try{ await navigator.clipboard.writeText(me.invite_code); $('#copyCode').textContent = '복사했어!'; }
+  catch{ $('#copyCode').textContent = '길게 눌러서 복사해줘'; }
+  setTimeout(() => $('#copyCode').textContent = '코드 복사', 1800);
+};
+$('#linkBtn').onclick = async () => {
+  const code = $('#codeIn').value.trim().toUpperCase(); $('#lErr').textContent = '';
+  if(code.length !== 6) return $('#lErr').textContent = '6자리 코드를 넣어줘';
+  try{ me = await B.link(code); route(); }catch(ex){ $('#lErr').textContent = ex.message; }
+};
+$('#linkOut').onclick = logout;
+async function logout(){
+  clearInterval(pollT); clearInterval(linkT); unsub && unsub(); unsub = null;
+  await B.signOut(); me = null; missions = []; shownHearts = null;
+  markers.forEach(m => map && map.removeLayer(m)); markers.clear(); clearRoute();
+  closeSheet(); $('#help').classList.remove('on'); setTab(false); show('#auth');
+}
+
+/* ---------- 메인 ---------- */
+const isGf = () => me.role === 'gf';
+const giverName = () => isGf() ? me.nickname : me.partner.nickname;
+
+function startApp(){
+  show('#app');
+  if(!map) initMap(); else setTimeout(() => map.invalidateSize(), 50);
+  $('#avBtn').textContent = (me.nickname || '?')[0];
+  renderBar();
+  refresh();
+  unsub && unsub(); unsub = B.subscribe(refresh);
+  clearInterval(pollT); pollT = setInterval(refresh, 15000);
+  if(virtual){ if(!vpos){ const c = map.getCenter(); vpos = [c.lat, c.lng]; store.set('vpos', vpos); } setMyPos(); map.setView(vpos, Math.max(map.getZoom(), 16)); }
+  else locate();
+  help(isGf() ? `<b>＋ 미션 보내기</b>로 ${esc(me.partner.nickname)}에게 퀘스트를 줘봐.` : `지도의 <b>분홍 블립</b>이 ${esc(me.partner.nickname)}의 퀘스트야.`, 4200);
+}
+
+/* 가상지도: 인터넷 지도 없이 코드로 그리는 도시 블록 */
+const VirtualTiles = window.L && L.GridLayer.extend({
+  createTile(c){
+    const t = document.createElement('canvas'); t.width = t.height = 256;
+    const g = t.getContext('2d');
+    const rnd = (a, b, k) => { let n = (a*374761393 + b*668265263 + k*982451653) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+    g.fillStyle = '#f6f6ff'; g.fillRect(0, 0, 256, 256);
+    for(let i = 0; i < 4; i++) for(let j = 0; j < 4; j++){
+      const bx = c.x*4 + i, by = c.y*4 + j, r = rnd(bx, by, c.z), x = i*64 + 5, y = j*64 + 5;
+      if(r < .1){
+        g.fillStyle = '#a9dda0'; g.fillRect(x, y, 54, 54);
+        g.fillStyle = '#8fcb86'; g.beginPath(); g.arc(x+18, y+20, 8, 0, 7); g.arc(x+36, y+36, 7, 0, 7); g.arc(x+40, y+14, 5, 0, 7); g.fill();
+      } else {
+        g.fillStyle = '#bcbff2'; g.fillRect(x, y, 54, 54);
+        g.fillStyle = '#a7aae9';
+        for(let k = 0; k < 3; k++){ const q = rnd(bx*7 + k, by*13 + k, c.z + 9), w = 10 + q*14, h = 10 + ((q*53) % 1)*14; g.fillRect(x + 4 + ((q*31) % 1)*(46 - w), y + 4 + ((q*97) % 1)*(46 - h), w, h); }
+      }
+    }
+    return t;
+  }
+});
+
+function initMap(){
+  const last = store.get('view', null);
+  map = L.map('map', {zoomControl:false}).setView(last ? last.c : CONFIG.START, last ? last.z : 15);
+  realLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    maxZoom:20, subdomains:'abcd', attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>'
+  }).on('tileload', () => tileOk = true).on('tileerror', () => tileErr++);
+  virtLayer = new VirtualTiles({maxZoom:20});
+  setMapType(store.get('maptype', 'real'));
+  setTimeout(() => {
+    if(!tileOk && tileErr > 0 && store.get('maptype', 'real') === 'real'){ setMapType('virtual'); help('실제 지도를 불러오지 못해서 <b>가상지도</b>로 바꿨어.', 4500); }
+  }, 6000);
+  map.on('moveend', () => store.set('view', {c:[map.getCenter().lat, map.getCenter().lng], z:map.getZoom()}));
+  map.on('contextmenu', e => {
+    if(!virtual || !$('#pick').classList.contains('hidden')) return;
+    vpos = [e.latlng.lat, e.latlng.lng]; store.set('vpos', vpos); setMyPos(); help('가상 위치를 옮겼어.');
+  });
+}
+function setMapType(t){
+  store.set('maptype', t);
+  map.removeLayer(realLayer); map.removeLayer(virtLayer);
+  (t === 'virtual' ? virtLayer : realLayer).addTo(map);
+  $('#map').classList.toggle('virt', t === 'virtual');
+}
+
+/* 위치: 실제 GPS 또는 가상 위치 */
+function locate(){
+  if(watchId !== null) return;
+  if(!navigator.geolocation) return enableVirtual(true, '이 기기에서는 위치를 쓸 수 없어서');
+  watchId = navigator.geolocation.watchPosition(p => {
+    realPos = [p.coords.latitude, p.coords.longitude];
+    if(Number.isFinite(p.coords.heading)) heading = p.coords.heading;
+    if(virtual) return;
+    setMyPos();
+    if(firstFix){ firstFix = false; if($('#pick').classList.contains('hidden')) map.setView(realPos, 16); }
+  }, e => {
+    navigator.geolocation.clearWatch(watchId); watchId = null;
+    if(!virtual) enableVirtual(true, e.code === 1 ? '위치 권한이 없어서' : '위치를 찾지 못해서');
+  }, {enableHighAccuracy:true, maximumAge:10000, timeout:15000});
+}
+function setMyPos(){
+  if(!map) return;
+  myPos = virtual ? vpos : realPos;
+  if(myMarker && (myMarker._v !== virtual || !myPos)){ map.removeLayer(myMarker); myMarker = null; }
+  if(myPos){
+    const icon = L.divIcon({className:'', html:`<div class="me-wrap${virtual ? ' v' : ''}"><div class="me-dot" style="transform:rotate(${heading}deg)"></div></div>`, iconSize:[24,24], iconAnchor:[12,12]});
+    if(!myMarker){
+      myMarker = L.marker(myPos, {icon, zIndexOffset:1000, interactive:virtual, draggable:virtual, keyboard:false}).addTo(map);
+      myMarker._v = virtual;
+      if(virtual) myMarker.on('dragend', () => { const l = myMarker.getLatLng(); vpos = [l.lat, l.lng]; store.set('vpos', vpos); setMyPos(); });
+    } else { myMarker.setLatLng(myPos); myMarker.setIcon(icon); }
+  }
+  $('#vtag').classList.toggle('hidden', !virtual || !$('#pick').classList.contains('hidden'));
+  drawRoute(); renderObjective();
+}
+function enableVirtual(on, why){
+  virtual = on; store.set('virtual', on);
+  if(on){
+    if(!vpos){ const c = map.getCenter(); vpos = [c.lat, c.lng]; store.set('vpos', vpos); }
+    map.setView(vpos, Math.max(map.getZoom(), 16));
+    help(`${why ? esc(why) + ' ' : ''}<b>가상 위치</b>로 테스트할게. 파란 화살표를 끌거나 지도를 길게 눌러서 옮겨봐.`, 6000);
+  } else if(realPos) map.setView(realPos, 16);
+  else { locate(); help('실제 위치를 찾는 중…'); }
+  setMyPos();
+}
+$('#meBtn').onclick = () => { if(myPos) map.flyTo(myPos, 17, {duration:.6}); else if(!virtual){ locate(); help('위치를 찾는 중…'); } };
+
+function renderBar(){
+  const active = missions.filter(m => m.status !== 'done').length;
+  const badge = active ? `<span class="badge">${active}</span>` : '';
+  $('#bar').innerHTML = isGf()
+    ? `<button class="btn ghost" id="listBtn">목록 ${badge}</button><button class="btn" id="newBtn">＋ 미션 보내기</button>`
+    : `<button class="btn" id="listBtn">미션 목록 ${badge}</button>`;
+  $('#listBtn').onclick = openList;
+  if(isGf()) $('#newBtn').onclick = startPick;
+  $('#wanted').innerHTML = Array.from({length:5}, (_, i) => `<span class="${i < active ? 'on' : ''}">${HEART}</span>`).join('');
+}
+
+function hearts(){ return missions.filter(m => m.status === 'done').reduce((s, m) => s + (m.hearts || 1), 0); }
+let shownHearts = null;
+function renderHearts(){
+  const target = hearts(), el = $('#hearts');
+  if(shownHearts === null || target <= shownHearts){ shownHearts = target; el.innerHTML = `<span>♥</span>${target}`; return; }
+  const step = () => { shownHearts++; el.innerHTML = `<span>♥</span>${shownHearts}`; sfx('tick'); if(shownHearts < target) setTimeout(step, 110); };
+  setTimeout(step, 1000);
+}
+
+async function refresh(){
+  let list;
+  try{ list = await B.missions(); }catch(e){ console.warn(e); return; }
+  detect(list);
+  missions = list;
+  renderHearts(); renderBar(); renderMarkers(); renderObjective(); drawRoute();
+  if(openId){ const m = missions.find(x => x.id === openId); if(m) openCard(m.id, true); else closeSheet(); }
+  if(listOpen) openList();
+}
+
+/* 새 미션·상태 변화 감지 */
+function detect(list){
+  const key = 'known_' + me.id, known = store.get(key, null), next = {};
+  for(const m of list) next[m.id] = m.status;
+  store.set(key, next);
+  if(!known) return;
+  for(const m of list){
+    const before = known[m.id];
+    if(before === m.status) continue;
+    if(!isGf() && !before && m.status === 'new') toastCard(m, '새 퀘스트');
+    if(!isGf() && m.status === 'done' && before && before !== 'done') passed(m);
+    if(isGf() && m.status === 'reported' && before !== 'reported') toastCard(m, '완료 보고');
+    if(isGf() && m.status === 'accepted' && before === 'new') help(`<b>${esc(iGa(me.partner.nickname))}</b> "${esc(m.title)}" 미션을 수락했어.`);
+  }
+}
+
+/* ---------- 미션 목표 자막 + GPS 경로 ---------- */
+function current(){
+  if(!me || !me.partner) return null;
+  if(openId) return missions.find(m => m.id === openId && m.status !== 'done');
+  if(!isGf()) return missions.find(m => m.status === 'accepted');
+  return null;
+}
+function renderObjective(){
+  const o = $('#obj'); if(!me || !me.partner){ o.innerHTML = ''; return; }
+  const p = me.partner.nickname;
+  const acc = missions.find(m => m.status === 'accepted'), news = missions.filter(m => m.status === 'new').length, rep = missions.find(m => m.status === 'reported');
+  let t = '';
+  if(isGf()){
+    if(rep) t = `<b>${esc(p)}</b>의 완료 보고를 확인해줘.`;
+    else if(acc) t = `<b>${esc(iGa(p))}</b> <i>${esc(acc.title)}</i> 수행 중.`;
+    else if(news) t = `<b>${esc(iGa(p))}</b> 퀘스트를 확인하길 기다리는 중.`;
+  } else {
+    if(acc) t = `<b>${esc((acc.place || '표시된 곳') + '에서')}</b> ${esc(acc.title)}${myPos ? ` <i>${fmtD(dist(myPos, [acc.lat, acc.lng]))}</i>` : ''}`;
+    else if(news) t = `새 퀘스트 <b>${news}개</b>가 도착했어. 분홍 블립을 눌러봐.`;
+  }
+  o.innerHTML = t;
+}
+function clearRoute(){ routeLines.forEach(l => map && map.removeLayer(l)); routeLines = []; }
+function drawRoute(){
+  if(!map) return;
+  clearRoute();
+  const m = current();
+  if(!m || !myPos) return;
+  const pts = [myPos, [m.lat, m.lng]];
+  routeLines.push(L.polyline(pts, {color:'#ff3d8b', weight:18, opacity:.22, lineCap:'round', interactive:false}).addTo(map));
+  routeLines.push(L.polyline(pts, {color:'#fff', weight:10, opacity:.95, lineCap:'round', interactive:false}).addTo(map));
+  routeLines.push(L.polyline(pts, {color:'#ff3d8b', weight:6, opacity:1, lineCap:'round', interactive:false}).addTo(map));
+}
+
+/* ---------- 지도 마커 ---------- */
+function blip(m){ return `<div class="blip s-${m.status}">${ico(m.icon)}<i><em>♥</em>${m.hearts || 1}</i></div>`; }
+function renderMarkers(){
+  const keep = new Set();
+  for(const m of missions){
+    if(m.status === 'done') continue;
+    keep.add(m.id);
+    const icon = L.divIcon({className:'', html:blip(m), iconSize:[44,44], iconAnchor:[22,22]});
+    let mk = markers.get(m.id);
+    if(!mk){ mk = L.marker([m.lat, m.lng], {icon}).addTo(map); mk.on('click', () => openCard(m.id)); markers.set(m.id, mk); }
+    else { mk.setIcon(icon); mk.setLatLng([m.lat, m.lng]); }
+  }
+  for(const [id, mk] of markers) if(!keep.has(id)){ map.removeLayer(mk); markers.delete(id); }
+}
+
+/* ---------- 미션 카드 ---------- */
+function cardHtml(m, tag){
+  const g = giverName();
+  const d = myPos ? `<span class="dist">${fmtD(dist(myPos, [m.lat, m.lng]))}</span>` : '';
+  return `<div class="qcard">
+    <div class="qtag ${m.status}">${esc(tag || STATUS[m.status])}</div>
+    <div class="qhead"><span class="qj">${esc(g[0])}</span><span class="qtitle">${esc(m.title)}</span></div>
+    <div class="qreward"><em>+♥${m.hearts > 1 ? ' ×' + m.hearts : ''}</em> ${esc(iga(g))} 고마워할 거야</div>
+    ${m.note ? `<div class="qnote">${esc(m.note)}</div>` : ''}
+    <div class="qfoot"><span class="qplace">${esc(m.place || '지도 위 위치')}${d}</span><span class="qtime">${ago(m.created_at)}</span></div>
+  </div>`;
+}
+
+let openId = null, listOpen = false, armDel = false;
+function openSheet(html){ $('#sheetBody').innerHTML = html; $('#sheet').classList.add('on'); $('#shade').classList.add('on'); }
+function closeSheet(){ openId = null; listOpen = false; armDel = false; $('#sheet').classList.remove('on'); $('#shade').classList.remove('on'); drawRoute(); renderObjective(); }
+$('#shade').onclick = closeSheet;
+
+function openCard(id, silent){
+  const m = missions.find(x => x.id === id); if(!m) return;
+  openId = id; listOpen = false;
+  if(!silent){ armDel = false; map.panTo([m.lat, m.lng]); }
+  drawRoute();
+  const nav = `<a class="btn ghost" href="https://map.kakao.com/link/to/${encodeURIComponent((m.place || m.title).replace(/,/g,' '))},${m.lat},${m.lng}" target="_blank" rel="noopener">길찾기</a>`;
+  let acts = '';
+  if(!isGf()){
+    if(m.status === 'new') acts = `<div class="acts two">${nav}<button class="btn" data-a="accept">수락하기</button></div>`;
+    else if(m.status === 'accepted') acts = `<div class="acts two">${nav}<button class="btn" data-a="report">완료 보고</button></div>`;
+    else if(m.status === 'reported') acts = `<div class="acts"><div class="wait dots">${esc(iga(me.partner.nickname))} 확인하는 중</div></div>`;
+  } else {
+    if(m.status === 'reported') acts = `<div class="acts two"><button class="btn ghost" data-a="redo">다시 해줘</button><button class="btn" data-a="confirm">확인하고 ♥${m.hearts} 주기</button></div>`;
+    else if(m.status !== 'done') acts = `<div class="acts"><div class="wait${m.status === 'new' ? '' : ' dots'}">${m.status === 'new' ? `${esc(me.partner.nickname)}에게 도착했어` : `${esc(me.partner.nickname)} 수행 중`}</div><button class="btn line" data-a="del">${armDel ? '한 번 더 누르면 취소돼' : '미션 취소'}</button></div>`;
+  }
+  openSheet(cardHtml(m) + acts);
+  $('#sheetBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(m, b.dataset.a, b));
+}
+
+async function act(m, a, btn){
+  btn.disabled = true;
+  try{
+    if(a === 'accept'){ await B.update(m.id, {status:'accepted'}); help(`미션 수락. <b>${esc((m.place || '표시된 곳') + '에서')}</b> ${esc(m.title)}`); }
+    if(a === 'report'){ await B.update(m.id, {status:'reported'}); help('완료 보고를 보냈어. 확인을 기다리는 중.'); }
+    if(a === 'redo'){ await B.update(m.id, {status:'accepted'}); help('다시 해달라고 보냈어.'); }
+    if(a === 'confirm'){ await B.update(m.id, {status:'done'}); closeSheet(); await refresh(); passed(m, true); return; }
+    if(a === 'del'){
+      if(!armDel){ armDel = true; return openCard(m.id, true); }
+      await B.remove(m.id); closeSheet(); help('미션을 취소했어.');
+    }
+    await refresh();
+  }catch(e){ help('저장하지 못했어: ' + esc(e.message || '')); btn.disabled = false; }
+}
+
+/* ---------- 목록 ---------- */
+let listTab = 'active';
+function openList(){
+  openId = null; listOpen = true; drawRoute();
+  const act = missions.filter(m => m.status !== 'done'), done = missions.filter(m => m.status === 'done');
+  const list = listTab === 'active' ? act : done;
+  const rows = list.map(m => `<button class="row" data-id="${esc(m.id)}"><span class="ic ${m.status}">${ico(m.icon)}</span><span class="t">${esc(m.title)}<small>${esc(m.place || '지도 위 위치')}${myPos ? ' · ' + fmtD(dist(myPos, [m.lat, m.lng])) : ''} · ♥${m.hearts}</small></span><span class="pill ${m.status}">${STATUS[m.status]}</span></button>`).join('');
+  openSheet(`<h2 class="sh">${isGf() ? '보낸 미션' : '받은 미션'}<span class="tagl">GTH</span></h2>
+    <div class="chips"><button class="chip ${listTab === 'active' ? 'on' : ''}" data-t="active">진행 중 ${act.length}</button><button class="chip ${listTab === 'done' ? 'on' : ''}" data-t="done">성공 ${done.length}</button></div>
+    ${rows || `<div class="empty">${listTab === 'active' ? (isGf() ? '아직 보낸 미션이 없어.\n＋ 미션 보내기로 첫 미션을 보내봐' : '받은 미션이 없어. 평화롭다…') : '아직 성공한 미션이 없어'}</div>`}`);
+  $('#sheetBody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { listTab = b.dataset.t; openList(); });
+  $('#sheetBody').querySelectorAll('.row').forEach(b => b.onclick = () => {
+    const m = missions.find(x => x.id === b.dataset.id);
+    if(m && m.status === 'done'){ openId = null; listOpen = false; openSheet(cardHtml(m) + `<div class="acts"><button class="btn ghost" id="backList">목록으로</button></div>`); $('#backList').onclick = () => openList(); }
+    else openCard(b.dataset.id);
+  });
+}
+
+/* ---------- 내 정보 + 테스트 도구 ---------- */
+let armReset = false;
+function openProfile(){
+  openId = null; listOpen = false; drawRoute();
+  const done = missions.filter(m => m.status === 'done').length, mt = store.get('maptype', 'real');
+  const tools = (CONFIG.BETA && CONFIG.BETA.enabled) || B === Local;
+  openSheet(`<h2 class="sh">${esc(me.nickname)} <small>@${esc(me.username)}</small><span class="tagl">GTH</span></h2>
+    <p class="muted" style="margin:0">${isGf() ? '여친 · 미션 의뢰인' : '남친 · 미션 요원'} · 파트너 ${esc(me.partner.nickname)}</p>
+    <div class="stats"><div><b>${done}</b>성공한 미션</div><div><b><span>♥</span>${hearts()}</b>${isGf() ? '준 하트' : '받은 하트'}</div></div>
+    ${tools ? `<h3 class="subh">테스트 도구</h3>
+      <button class="row" id="tVirt"><span class="t">가상 위치<small>위치 권한 없이 화살표를 끌어서 이동</small></span><span class="val">${virtual ? '켜짐' : '꺼짐'}</span></button>
+      <button class="row" id="tMap"><span class="t">지도 종류<small>가상지도는 인터넷 지도 없이 그려져</small></span><span class="val">${mt === 'virtual' ? '가상지도' : '실제 지도'}</span></button>
+      ${isGf() ? '<button class="row" id="tSeed"><span class="t">샘플 미션 3개 보내기<small>지금 내 위치 근처에 만들어져</small></span></button>' : ''}
+      ${B === Local ? `<button class="row" id="tReset"><span class="t">${armReset ? '한 번 더 누르면 전부 지워져' : '데모 데이터 전부 지우기'}<small>이 기기에 저장된 계정·미션 초기화</small></span></button>` : ''}` : ''}
+    <div class="acts"><button class="btn ghost" id="outBtn">로그아웃</button></div>`);
+  $('#outBtn').onclick = logout;
+  if(!tools) return;
+  $('#tVirt').onclick = () => { enableVirtual(!virtual); openProfile(); };
+  $('#tMap').onclick = () => { setMapType(store.get('maptype', 'real') === 'virtual' ? 'real' : 'virtual'); openProfile(); };
+  if($('#tSeed')) $('#tSeed').onclick = async () => { $('#tSeed').disabled = true; try{ await seedSamples(); closeSheet(); help(`<b>${esc(me.partner.nickname)}</b>에게 샘플 미션 3개를 보냈어.`); await refresh(); }catch(e){ help('보내지 못했어: ' + esc(e.message || '')); } };
+  if($('#tReset')) $('#tReset').onclick = () => {
+    if(!armReset){ armReset = true; return openProfile(); }
+    try{ Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); }catch{}
+    location.reload();
+  };
+}
+$('#avBtn').onclick = () => { armReset = false; openProfile(); };
+$('#vtag').onclick = () => { armReset = false; openProfile(); };
+
+/* ---------- 미션 만들기: 위치 찍기 ---------- */
+const PICK_HIDE = ['#bar','#meBtn','#obj','.hudtop','#help','#vtag'];
+function startPick(){
+  closeSheet();
+  PICK_HIDE.forEach(s => $(s).classList.add('hidden'));
+  $('#pinBlip').innerHTML = ico('💗');
+  $('#pick').classList.remove('hidden');
+  $('#sIn').value = ''; $('#sRes').innerHTML = '';
+}
+function endPick(){ $('#pick').classList.add('hidden'); PICK_HIDE.forEach(s => $(s).classList.remove('hidden')); $('#vtag').classList.toggle('hidden', !virtual); }
+$('#pickNo').onclick = endPick;
+$('#pickOk').onclick = () => { const c = map.getCenter(); endPick(); openForm(c.lat, c.lng); };
+$('#sForm').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('#sIn').value.trim(); if(!q) return;
+  $('#sIn').blur();
+  $('#sRes').innerHTML = '<button disabled>찾는 중…</button>';
+  try{
+    const b = map.getBounds();
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ko&q=${encodeURIComponent(q)}&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`;
+    const r = await (await fetch(url)).json();
+    $('#sRes').innerHTML = r.length ? r.map((x, i) => `<button data-i="${i}">${esc(x.name || x.display_name.split(',')[0])}<small>${esc(x.display_name)}</small></button>`).join('') : '<button disabled>결과가 없어. 지도를 직접 움직여서 찍어줘</button>';
+    $('#sRes').querySelectorAll('[data-i]').forEach(btn => btn.onclick = () => { const x = r[btn.dataset.i]; map.setView([+x.lat, +x.lon], 18); $('#sRes').innerHTML = ''; });
+  }catch{ $('#sRes').innerHTML = '<button disabled>검색이 안 돼. 지도를 직접 움직여줘</button>'; }
+};
+async function placeName(lat, lng){
+  try{
+    const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=ko&lat=${lat}&lon=${lng}`)).json();
+    const a = r.address || {};
+    return r.name || a.amenity || a.shop || a.building || a.road || a.neighbourhood || a.suburb || '';
+  }catch{ return ''; }
+}
+
+/* ---------- 미션 만들기: 내용 ---------- */
+function openForm(lat, lng){
+  openId = null; listOpen = false;
+  let icon = ICONS[0][0], hearts = 1;
+  openSheet(`<h2 class="sh">새 미션<span class="tagl">GTH</span></h2>
+    <div class="chips" id="fIcon">${ICONS.map(([i, t], k) => `<button class="chip ${k ? '' : 'on'}" data-i="${i}">${ico(i)} ${t}</button>`).join('')}</div>
+    <label class="field"><span>미션 이름</span><input id="fTitle" maxlength="24" placeholder="커피 가져다줘"></label>
+    <label class="field"><span>한마디</span><textarea id="fNote" maxlength="80" placeholder="아이스 아메리카노 부탁해. 너무 졸려"></textarea></label>
+    <label class="field"><span>장소 이름</span><input id="fPlace" maxlength="30" placeholder="장소 이름 찾는 중…"></label>
+    <div class="field"><span>보상 하트</span></div>
+    <div class="chips" id="fHeart">${[1,2,3,4,5].map(n => `<button class="chip ${n === 1 ? 'on' : ''}" data-h="${n}"><span class="hp">♥</span> ${n}</button>`).join('')}</div>
+    <div id="fErr" class="err"></div>
+    <div class="acts two"><button class="btn ghost" id="fBack">위치 다시</button><button class="btn" id="fSend">미션 보내기</button></div>`);
+  placeName(lat, lng).then(n => { const el = $('#fPlace'); if(el && !el.value) el.value = n; if(el) el.placeholder = '예: 우리 집, 세탁소'; });
+  $('#fIcon').querySelectorAll('.chip').forEach(b => b.onclick = () => { icon = b.dataset.i; $('#fIcon').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#fHeart').querySelectorAll('.chip').forEach(b => b.onclick = () => { hearts = +b.dataset.h; $('#fHeart').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#fBack').onclick = () => { closeSheet(); startPick(); map.setView([lat, lng]); };
+  $('#fSend').onclick = async () => {
+    const title = $('#fTitle').value.trim();
+    if(!title) return $('#fErr').textContent = '미션 이름을 적어줘';
+    $('#fSend').disabled = true;
+    try{
+      await B.create({giver_id:me.id, doer_id:me.partner.id, title, note:$('#fNote').value.trim(), icon, hearts, lat, lng, place:$('#fPlace').value.trim()});
+      closeSheet(); help(`<b>${esc(me.partner.nickname)}</b>에게 미션을 보냈어.`); sfx('quest'); await refresh();
+    }catch(e){ $('#fErr').textContent = '보내지 못했어: ' + (e.message || ''); $('#fSend').disabled = false; }
+  };
+}
+
+/* ---------- 알림 · 미션 성공 연출 ---------- */
+let helpT, toastT, passT;
+function help(html, ms){ const h = $('#help'); h.innerHTML = html; h.classList.add('on'); clearTimeout(helpT); helpT = setTimeout(() => h.classList.remove('on'), ms || 3200); }
+function toastCard(m, tag){
+  const t = $('#toast'); t.innerHTML = cardHtml(m, tag); t.classList.add('on');
+  t.onclick = () => { t.classList.remove('on'); openCard(m.id); };
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 5000);
+  sfx('quest');
+  try{ navigator.vibrate && navigator.vibrate([60, 40, 60]); }catch{}
+}
+function burst(n){
+  const cv = $('#fx'), dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const cols = ['#ff3d8b','#ff6aa6','#ffc94a','#ffffff','#ff8a3d'];
+  const ps = Array.from({length:n}, () => ({x:W/2 + (Math.random()-.5)*W*.5, y:H*.5, vx:(Math.random()-.5)*7, vy:-(Math.random()*9+5), s:Math.random()*10+8, r:Math.random()*6.28, vr:(Math.random()-.5)*.2, c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0 = performance.now();
+  const heart = (x, y, s, r, c) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(s/24, s/24); g.translate(-12, -12); g.fillStyle = c; g.strokeStyle = '#000'; g.lineWidth = 2.5; const p = new Path2D('M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z'); g.stroke(p); g.fill(p); g.restore(); };
+  const tick = t => {
+    const k = (t - t0) / 2600; g.clearRect(0, 0, W, H);
+    for(const p of ps){ p.x += p.vx; p.y += p.vy; p.vy += .22; p.r += p.vr; g.globalAlpha = Math.max(0, 1 - k); heart(p.x, p.y, p.s, p.r, p.c); }
+    if(k < 1) requestAnimationFrame(tick); else g.clearRect(0, 0, W, H);
+  };
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(tick);
+}
+function passed(m, giver){
+  $('#passedR').innerHTML = `<em>♥</em> +${m.hearts}`;
+  $('#passedSub').textContent = giver ? `${me.partner.nickname}에게 하트를 줬어` : `${iga(me.partner.nickname)} 고마워하고 있어`;
+  const p = $('#passed'); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on');
+  sfx('passed'); setTimeout(() => burst(16 + (m.hearts || 1)*8), 350);
+  clearTimeout(passT); passT = setTimeout(() => p.classList.remove('on'), 3800);
+}
+$('#passed').onclick = () => $('#passed').classList.remove('on');
+
+boot();
+}
+</script>
+</body>
+</html>
