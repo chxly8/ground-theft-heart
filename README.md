@@ -18,7 +18,7 @@ supabase/setup.sql       Supabase에 한 번 실행할 SQL
 3. 저장소 **Settings → Pages → Branch: main / (root) → Save**
 4. 1~2분 뒤 `https://내아이디.github.io/gth/` 로 접속
 
-이 상태로는 **데모 모드**야. 한 기기 안에만 저장되고, 로그인 화면의 베타 버튼으로 바로 테스트할 수 있어.
+Supabase 주소와 키는 이미 `index.html`에 들어가 있어. 바로 회원가입해서 쓰면 돼.
 
 ## 2. Supabase 연결 (두 폰에서 실시간으로)
 1. supabase.com → 새 프로젝트 만들기
@@ -26,21 +26,18 @@ supabase/setup.sql       Supabase에 한 번 실행할 SQL
 3. **Authentication → Sign In / Providers → Email** → **Confirm email 끄기**
    (아이디를 내부용 가짜 이메일로 바꿔 가입하는 방식이라, 이메일 인증을 끄지 않으면 가입이 안 돼)
 4. **Project Settings → API**에서 `Project URL`과 `anon public` 키 복사
-5. `index.html` 아래쪽 `CONFIG`에 붙여넣고 커밋
+5. `index.html` 아래쪽 `CONFIG`에 붙여넣고 커밋 (지금 파일에는 이미 넣어져 있어)
    ```js
    SUPABASE_URL: 'https://xxxx.supabase.co',
    SUPABASE_ANON_KEY: 'eyJ...',
    ```
    anon 키는 원래 공개용이라 GitHub에 올려도 괜찮아. 데이터는 SQL의 보안 규칙(RLS)이 지켜줘.
 
-## 3. 베타테스트
-- 로그인 화면 **여친으로 시작 / 남친으로 시작** → 베타 계정으로 바로 입장
-  - 여친 `beta_gf`(유나) · 남친 `beta_bf`(민준) · 비밀번호 `beta1234`
-  - 처음 누르면 두 계정이 자동으로 만들어지고 연결되고, 샘플 미션 3개가 들어가
+## 3. 테스트 관련
+- 베타 계정 버튼(여친으로 시작 / 남친으로 시작)은 **꺼져 있어**. 실제로 회원가입·로그인해서 쓰면 돼.
+  - 다시 테스트하고 싶으면 `index.html`의 `CONFIG.BETA.enabled`를 `true`로 바꾸면 돼. 비밀번호가 코드에 공개되니까 테스트가 끝나면 다시 `false`로.
 - **가상 위치**: 위치 권한이 없거나 위치를 못 찾으면 자동으로 켜져. 파란 화살표를 끌거나 지도를 길게 눌러서 이동
 - **가상지도**: 실제 지도를 못 불러오면 자동으로 코드로 그린 도시 지도로 바뀌어
-- 오른쪽 위 이름 버튼 → **테스트 도구**: 가상 위치 켜기/끄기, 지도 종류 전환, 샘플 미션 보내기, 데모 데이터 초기화
-- ⚠️ 베타 비밀번호는 코드에 공개돼 있어. 정식으로 쓸 때는 `CONFIG.BETA.enabled`를 `false`로 바꿔줘
 
 ## 4. 쓰는 법
 - 여친: 회원가입 때 **여친** 선택 → 초대코드 받기
