@@ -46,11 +46,11 @@ input,textarea{font-size:16px}
 .lat{font-family:'Bowlby One','Black Han Sans',sans-serif;font-weight:400}
 .hud{font-family:'Noto Sans KR',sans-serif;font-weight:800}
 .btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 18px;width:100%;font-family:'Noto Sans KR',sans-serif;font-weight:800;font-size:17px;color:#fff;text-decoration:none;background:var(--sun);text-shadow:1px 1px 0 #0004;clip-path:var(--cut);box-shadow:inset 0 1px 0 #ffffff70,inset 0 -4px 0 #0003;transition:filter .15s,transform .1s}
-.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff40 45%,transparent 60%);transform:translateX(-120%);transition:transform .6s}
+.btn::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ffffff40 45%,transparent 60%);transform:translateX(-120%);transition:transform .6s}
 .btn:hover::after{transform:translateX(120%)}
 .btn:active{transform:scale(.98);filter:brightness(1.12)}
 .btn.ghost{background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);text-shadow:none}
-.btn.line{background:transparent;box-shadow:inset 0 0 0 2px #ffffff38;text-shadow:none;clip-path:none}
+.btn.line{background:transparent;box-shadow:inset 0 0 0 2px #ffffff38;text-shadow:none;clip-path:none;overflow:hidden}
 .btn:disabled{opacity:.5;pointer-events:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .field{display:block;margin:0 0 14px}
@@ -226,7 +226,7 @@ input,textarea{font-size:16px}
 .tbsp{flex:1}
 .cash{font-family:'Bowlby One',sans-serif;font-size:24px;line-height:1;color:#fff;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
 .cash span{color:var(--pink);margin-left:3px}
-.gear{width:40px;height:40px;flex:none;display:grid;place-items:center;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff20}
+.gear{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff20}
 .gear svg{width:22px;height:22px}
 .tabs2{display:flex;justify-content:center;gap:2px;padding:2px 6px 0}
 .tabs2 button{position:relative;padding:8px 13px 11px;font:800 16px 'Noto Sans KR',sans-serif;color:#e9e8f2;letter-spacing:-.2px}
@@ -312,7 +312,7 @@ input,textarea{font-size:16px}
       <div class="cash" id="hearts">0<span>♥</span></div>
       <button class="gear" id="setBtn" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.6L2 13.7v-3.4l2.6-.5.7-1.6-1.5-2.2 2.4-2.4 2.2 1.5 1.6-.7z" fill="#fff"/><circle cx="12" cy="12" r="3.6" fill="#1b1a33"/></svg></button>
     </div>
-    <nav class="tabs2" id="tabs"><button data-tab="map" class="on">지도</button><button data-tab="list">미션</button><button data-tab="shop">상점</button><button data-tab="alerts">알림</button></nav>
+    <nav class="tabs2" id="tabs"><button data-tab="map" class="on">지도</button><button data-tab="list">미션</button><button data-tab="shop">상점</button></nav>
   </div>
   <div id="rail"></div>
   <div id="help"></div>
@@ -355,6 +355,108 @@ input,textarea{font-size:16px}
   #shade.on{opacity:1;pointer-events:auto}
   #sheet{position:absolute;z-index:1300;left:0;right:0;bottom:0;max-height:calc(100% - 106px - var(--st));overflow-y:auto;background:linear-gradient(180deg,#120f28f7,#07070ff7);padding:0 14px calc(16px + var(--sb));transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
   #sheet.on{transform:none}
+  #pop{position:absolute;inset:0;top:calc(100px + var(--st));z-index:1400;display:flex;align-items:flex-end;justify-content:center;padding:0 14px calc(118px + var(--sb));background:linear-gradient(180deg,#05030d1a,#05030d8c);opacity:0;pointer-events:none;transition:opacity .2s}
+  #pop.on{opacity:1;pointer-events:auto}
+  #app.popping #obj,#app.popping #hints{opacity:0;pointer-events:none}
+  #app.instore #help{top:auto;bottom:calc(22px + var(--sb))}
+  /* ---------- 하트 상점 (편의점 찬장) ---------- */
+  #consent{position:absolute;inset:0;z-index:1700;display:none;overflow-y:auto;background:radial-gradient(120% 70% at 50% 0,#2a1d55,#0b0918 70%);padding:calc(24px + var(--st)) 18px calc(24px + var(--sb))}
+  #consent.on{display:block;animation:stIn .3s ease-out}
+  .csin{max-width:440px;margin:0 auto}
+  .cs-badge{display:inline-block;font:400 12px 'Bowlby One',sans-serif;letter-spacing:1px;color:#120c0a;background:#ffc94a;padding:4px 8px;transform:rotate(-3deg)}
+  .csin h2{margin:12px 0 8px;font:900 28px 'Noto Sans KR',sans-serif}
+  .cs-lead{margin:0 0 14px;color:#e2dff5;font-size:15px;line-height:1.55;word-break:keep-all}
+  .csin dl{margin:0;background:#00000073;box-shadow:inset 0 0 0 1px #ffffff1a;padding:4px 14px}
+  .csin dt{margin-top:12px;font:900 13px 'Noto Sans KR',sans-serif;color:#ff8fbd}
+  .csin dd{margin:3px 0 12px;font-size:14px;line-height:1.55;color:#f1eff9;word-break:keep-all;padding-bottom:10px;border-bottom:1px solid #ffffff14}
+  .csin dd:last-child{border-bottom:0}
+  .csin .acts{margin-top:16px}
+  #store{position:absolute;inset:0;z-index:1460;display:none;flex-direction:column;background:#120c0a}
+  #store.on{display:flex;animation:stIn .28s ease-out}
+  @keyframes stIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .stHead{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--st)) 12px 10px;background:#08060f;box-shadow:0 2px 0 #000}
+  .stBack{width:40px;height:40px;display:grid;place-items:center;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff25;flex:none}
+  .stBack svg{width:22px;height:22px}
+  .stSign{flex:1;display:flex;align-items:baseline;justify-content:center;gap:6px;font-family:'Bowlby One',sans-serif;line-height:1}
+  .stSign b{font-weight:400;font-size:25px;color:#ffe3f0;text-shadow:0 0 4px #ff3d8b,0 0 12px #ff3d8b,0 0 26px #ff3d8baa;animation:neon 4s infinite}
+  .stSign i{font-style:normal;font-size:25px;color:#e9fbff;text-shadow:0 0 4px #3ec6ff,0 0 12px #3ec6ff,0 0 24px #3ec6ffaa}
+  .stSign span{align-self:center;font:900 11px 'Inter',sans-serif;color:#120c0a;background:#ffc94a;padding:3px 5px;transform:rotate(-6deg);box-shadow:0 0 10px #ffc94a88}
+  @keyframes neon{0%,92%,96%,100%{opacity:1}94%{opacity:.45}}
+  .stWal{font-family:'Bowlby One',sans-serif;font-size:21px;color:#fff;background:#000;padding:6px 10px;box-shadow:inset 0 0 0 1px #ffffff25;flex:none}
+  .stWal em{font-style:normal;color:var(--pink);margin-left:2px}
+  .awning{height:22px;flex:none;background:repeating-linear-gradient(90deg,#ff3d8b 0 26px,#fff1f6 26px 52px);-webkit-mask:radial-gradient(13px 9px at 13px 22px,#0000 98%,#000) -0px 0/26px 100%;mask:radial-gradient(13px 9px at 13px 22px,#0000 98%,#000) 0 0/26px 100%;filter:drop-shadow(0 4px 3px #0008)}
+  .stScroll{flex:1;overflow-y:auto;padding:12px 12px calc(24px + var(--sb));background:radial-gradient(120% 60% at 50% 0,#3a2217 0,#1a100b 70%)}
+  .stIntro{text-align:center;color:#f3dcc8;font:700 14px 'Noto Sans KR',sans-serif;margin:2px 0 12px}
+  .stIntro b{color:#ff8fbd}
+  .cab{position:relative;padding:8px 10px 14px;background:linear-gradient(90deg,#0004,#0000 12%,#0000 88%,#0004),repeating-linear-gradient(90deg,#4a2c1c 0 3px,#43281a 3px 19px,#4d2f1e 19px 22px,#40261a 22px 41px);box-shadow:inset 0 0 0 7px #6d4128,inset 0 0 0 9px #2a170e,inset 0 10px 24px #000a,0 14px 30px #000c}
+  .cab::before{content:'';position:absolute;left:9px;right:9px;top:9px;height:40px;background:linear-gradient(#ffe7b322,transparent);pointer-events:none}
+  .shelf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:14px 4px 6px}
+  .shelf::after{content:'';position:absolute;left:-4px;right:-4px;top:96px;height:13px;background:linear-gradient(#d99a5e,#b47643 45%,#7e4a25);box-shadow:0 7px 9px #000a,inset 0 1px 0 #ffd6a6}
+  .prod{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+  .prod .bx{position:relative;width:62px;height:72px;margin-top:10px;display:grid;place-items:center;border-radius:9px 9px 4px 4px;background:var(--c,#ff3d8b);box-shadow:inset 0 -10px 0 #0003,inset 6px 0 0 #ffffff26,0 6px 4px -3px #0009;transition:transform .15s}
+  .prod .bx::before{content:'';position:absolute;left:0;right:0;top:20px;height:30px;background:#ffffff2e}
+  .prod .bx::after{content:'';position:absolute;left:8px;top:6px;width:8px;height:56px;border-radius:4px;background:linear-gradient(#fff8,#fff0);transform:skewX(-8deg)}
+  .prod .bx svg{position:relative;z-index:1;width:32px;height:32px;filter:drop-shadow(0 2px 0 #0004)}
+  .prod:nth-child(3n+2) .bx{width:56px;height:80px;margin-top:2px;border-radius:22px 22px 5px 5px}
+  .prod:nth-child(3n) .bx{width:68px;height:62px;margin-top:20px;border-radius:5px}
+  .prod:active .bx{transform:translateY(-5px) rotate(-3deg)}
+  .prod .tg{margin-top:20px;position:relative;background:#fffdf4;color:#1b1200;font:400 15px 'Bowlby One',sans-serif;padding:3px 10px 2px 16px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);transform:rotate(-3deg);box-shadow:0 2px 0 #0005}
+  .prod .tg::before{content:'';position:absolute;left:5px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#7e4a25}
+  .prod .tg em{font-style:normal;color:var(--pink)}
+  .prod.poor .tg{background:#e8e2d6;color:#6b6457}.prod.poor .tg em{color:#9a8f7e}
+  .prod .nm{margin-top:6px;max-width:100%;font:800 13px/1.25 'Noto Sans KR',sans-serif;color:#fbeee2;text-shadow:0 1px 0 #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+  .prod.off{opacity:.42}
+  .prod.off .bx::before{content:'숨김';display:grid;place-items:center;font:900 12px 'Noto Sans KR',sans-serif;color:#fff;background:#000a;top:24px;height:22px}
+  .prod.add .bx{background:transparent;box-shadow:none;border:2.5px dashed #ffd8b0aa;border-radius:8px}
+  .prod.add .bx::before,.prod.add .bx::after{display:none}
+  .prod.add .bx b{font:400 30px 'Bowlby One',sans-serif;color:#ffd8b0}
+  .prod.add .nm{color:#ffd8b0}
+  .prod.add .tg{visibility:hidden}
+  .counter{margin-top:22px;padding:14px 12px 12px;background:linear-gradient(#2b2b36,#1b1b22);box-shadow:inset 0 3px 0 #4a4a5a,0 10px 24px #000b}
+  .counter h4{margin:0 0 10px;font:900 16px 'Noto Sans KR',sans-serif;color:#fff;display:flex;justify-content:space-between;align-items:center}
+  .counter h4 small{font-weight:700;font-size:12px;color:var(--mute)}
+  .rcpt{background:#fbf8ef;color:#211a10;padding:10px 12px 14px;font:600 14px 'Noto Sans KR',sans-serif;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+  .rline{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #0003}
+  .rline:last-child{border-bottom:0}
+  .rline .ri{width:26px;height:26px;display:grid;place-items:center;background:#211a10;border-radius:4px;flex:none}.rline .ri svg{width:16px;height:16px}
+  .rline .rt{flex:1;min-width:0;line-height:1.25}.rline .rt small{display:block;color:#7a705e;font-size:11px;font-weight:600}
+  .rline .rp{font:400 14px 'Bowlby One',sans-serif}.rline .rp em{font-style:normal;color:var(--pink)}
+  .stamp{font:900 11px 'Noto Sans KR',sans-serif;padding:2px 6px;border:2px solid currentColor;transform:rotate(-8deg);color:#c2185b}
+  .stamp.ok{color:#1b8a4d}
+  .rline .mini{background:#211a10;color:#fff}
+  .rempty{text-align:center;color:#7a705e;padding:10px 0;font-size:13px}
+  .stModal{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:#000a;opacity:0;pointer-events:none;transition:opacity .2s}
+  .stModal.on{opacity:1;pointer-events:auto}
+  .stCard{position:relative;width:100%;max-width:360px;max-height:calc(100% - 60px);overflow-y:auto;background:linear-gradient(160deg,#1f1a45,#141230 60%);padding:18px 16px 16px;box-shadow:0 18px 40px #000c;transform:scale(.92);transition:transform .25s cubic-bezier(.2,1.5,.4,1)}
+  .stModal.on .stCard{transform:none}
+  .stCard::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--sun)}
+  .stCard .px{top:8px;right:8px}
+  .stShow{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 0 6px}
+  .stShow .prod{pointer-events:none}.stShow .prod .tg,.stShow .prod .nm{display:none}.stShow .bx{transform:scale(1.25);margin:14px 0 10px!important}
+  .stShow h3{margin:10px 0 2px;font:900 24px 'Noto Sans KR',sans-serif;word-break:keep-all}
+  .stShow p{margin:4px 0 0;color:#d9d6ee;font-size:14px;word-break:keep-all}
+  .stShow .big{margin-top:10px;font:400 32px 'Bowlby One',sans-serif}.stShow .big em{font-style:normal;color:var(--pink);margin-left:2px}
+  .stCard .acts{margin-top:14px}
+  .stCard h3.ft{margin:0 0 12px;font:900 20px 'Noto Sans KR',sans-serif}
+  .qtag{white-space:nowrap}
+  .ck{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;background:rgba(0,0,0,.6);margin-bottom:3px;box-shadow:inset 0 0 0 1px #ffffff10}
+  .ck b{width:24px;height:24px;flex:none;display:grid;place-items:center;font:900 14px 'Noto Sans KR',sans-serif;background:#555;color:#fff}
+  .ck.ok b{background:var(--green);color:#002210}.ck.no b{background:#ff4d6a}
+  .ck span{display:block;font:800 16px 'Noto Sans KR',sans-serif}.ck small{display:block;margin-top:3px;color:#d9d6ee;font-size:13px;line-height:1.45}
+  .ptn.near::before{content:'';position:absolute;left:-14px;top:60px;width:30px;height:2px;background:#ff3d8b;transform:rotate(-45deg);transform-origin:left;box-shadow:0 0 4px #ff3d8b}
+  .qtag.place{background:#f5eff6;color:#23213d}.qtag.ptn{background:var(--pink)}
+  .qj.pl{background:#f5eff6}.qj.pl svg{width:22px;height:22px}.qj.pl svg *{fill:#23213d;stroke:#23213d}
+  .qnote.memo{margin-top:8px;padding:8px 10px;background:#fff9;background:#fffbe6;color:#2a2210;font-weight:700;transform:rotate(-.6deg);box-shadow:2px 3px 0 #0006}
+  .qnote.dim{margin-top:8px;color:var(--mute);font-size:13px}
+  .sitem.tap{cursor:pointer}.sitem.tap:active{background:#ffffff14}
+  .popin{position:relative;width:100%;max-width:400px;transform:scale(.9) translateY(14px);transition:transform .26s cubic-bezier(.2,1.5,.4,1)}
+  #pop.on .popin{transform:none}
+  .px{position:absolute;right:0;top:-46px;width:38px;height:38px;display:grid;place-items:center;background:#0b0a1a;box-shadow:inset 0 0 0 2px #ffffff55,0 4px 14px #000a;z-index:3}
+  .px svg{width:20px;height:20px}
+  .px:active{background:var(--pink)}
+  #popBody .qcard{border-radius:0}
+  #popBody .acts{margin-top:8px}
+  #popBody .acts .btn,#popBody .acts .wait{box-shadow:0 8px 20px #0008}
   #sheet::before{content:'';position:sticky;top:0;display:block;height:3px;margin:0 -14px;background:var(--sun);z-index:2}
   .grab{width:44px;height:4px;background:#ffffff33;margin:9px auto 8px}
   .sh{display:flex;align-items:center;gap:8px;font-family:'Noto Sans KR',sans-serif;font-weight:900;font-size:22px;letter-spacing:-.3px;margin:0 -14px 12px;padding:6px 14px 8px 6px;line-height:1.15;position:sticky;top:3px;z-index:3;background:#130f29}
@@ -375,6 +477,18 @@ input,textarea{font-size:16px}
   </style>
   <div id="shade"></div>
   <div id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+  <section id="consent" aria-modal="true" role="dialog" aria-label="위치정보 이용 동의"><div class="csin" id="consentBody"></div></section>
+  <section id="store" aria-label="하트 상점">
+    <div class="stHead">
+      <button class="stBack" id="stBack" aria-label="지도로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="stSign"><b>HEART</b><i>MART</i><span>24/7</span></div>
+      <div class="stWal" id="stWal">0<em>♥</em></div>
+    </div>
+    <div class="awning"></div>
+    <div class="stScroll" id="stBody"></div>
+    <div class="stModal" id="stModal"><div class="stCard"><button class="px" id="stX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg></button><div id="stModalBody"></div></div></div>
+  </section>
+  <div id="pop" role="dialog" aria-modal="true" aria-label="미션"><div class="popin"><button class="px" id="popX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg></button><div id="popBody"></div></div></div>
 
   <!-- 미션 카드 / 목록 / 통계 -->
   <style>
@@ -386,7 +500,7 @@ input,textarea{font-size:16px}
   .qhead{display:flex;align-items:center;gap:11px;margin-top:6px}
   .qj{width:34px;height:34px;background:var(--sun);color:#1a0b26;display:grid;place-items:center;font-family:'Noto Sans KR',sans-serif;font-weight:900;font-size:18px;flex:none;overflow:hidden}
   .qj img{width:100%;height:100%;object-fit:cover}
-  .qtitle{font-family:'Black Han Sans',sans-serif;font-size:27px;line-height:1.12;word-break:keep-all}
+  .qtitle{font-family:'Noto Sans KR',sans-serif;font-weight:900;font-size:25px;line-height:1.18;letter-spacing:-.3px;word-break:keep-all}
   .qreward{margin-top:9px;color:#ffd0e3;font-size:14px}
   .qreward em{font-style:normal;color:var(--pink);font-weight:900;margin-right:2px}
   .qnote{margin-top:3px;font-size:15px;word-break:keep-all;white-space:pre-wrap}
@@ -502,6 +616,7 @@ const CONFIG = {
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmY2RtYm1idGVtYmZ5dXpkY3hkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MTQzNTIsImV4cCI6MjExMzM5MDM1Mn0.5gSTMm2vnjS95uy-U-jxbCnI_B_6MuRnv6IkhkGjzZg',  // anon public 키 (공개용)
   EMAIL_DOMAIN: 'gth.app',   // 아이디를 내부용 가짜 이메일로 바꿀 때 쓰는 도메인 (바꾸지 않아도 돼)
   SOUND: true,               // 새 퀘스트·미션 성공 효과음
+  CONTACT: '',               // 위치정보 문의 연락처 (예: '인스타 @gth_app' 또는 이메일). 비워두면 '앱 만든 사람에게 말해줘'로 나와
   // 폰 알림(푸시)용 공개 키 — Supabase Edge Function의 VAPID_PUBLIC_KEY와 같은 값이어야 해
   VAPID_PUBLIC_KEY: 'BCUfSXq-nIfL6k4XS-XL35z3JD42KbZc5s_REprOWYv6D4tgOU3HCpKPxd3EpC7Ef4OZSeKHaVVLYlu7yKGb4v4',
   START: [37.5665, 126.9780],// 위치를 모를 때 처음 보여줄 곳 (서울시청)
@@ -684,11 +799,24 @@ const Local = {
     Object.assign(u, patch); store.set('users', users); return this.me();
   },
   async changePassword(pw){ const users = this.users(), u = users.find(x => x.id === this.sid()); u.password = pw; store.set('users', users); },
+  async deleteAccount(){
+    const id = this.sid(), users = this.users().filter(x => x.id !== id);
+    users.forEach(x => { if(x.partner_id === id) x.partner_id = null; }); store.set('users', users);
+    store.set('missions', store.get('missions', []).filter(m => m.giver_id !== id && m.doer_id !== id));
+    store.set('items', store.get('items', []).filter(x => x.gf_id !== id));
+    store.set('purchases', store.get('purchases', []).filter(x => x.buyer_id !== id && x.gf_id !== id));
+    store.set('notes', store.get('notes', []).filter(x => x.to_id !== id));
+    store.set('places', store.get('places', []).filter(x => x.owner_id !== id));
+    const locs = store.get('locs', {}); delete locs[id]; store.set('locs', locs);
+  },
   async places(){ const me = this.meRow(); if(!me) return []; return store.get('places', []).filter(x => x.owner_id === me.id || x.owner_id === me.partner_id); },
   async addPlace(pl){ const all = store.get('places', []); all.push({...pl, id:uid(), owner_id:this.sid(), created_at:now()}); store.set('places', all); },
   async removePlace(id){ store.set('places', store.get('places', []).filter(x => !(x.id === id && x.owner_id === this.sid()))); },
+  async updatePlace(id, patch){ store.set('places', store.get('places', []).map(x => x.id === id && x.owner_id === this.sid() ? {...x, ...patch} : x)); },
   async setLocation(lat, lng, sharing){ const all = store.get('locs', {}); all[this.sid()] = {user_id:this.sid(), lat, lng, sharing, updated_at:now()}; store.set('locs', all); },
   async partnerLocation(){ const me = this.meRow(); const l = me && store.get('locs', {})[me.partner_id]; return l && l.sharing ? l : null; },
+  async partnerSharing(){ const me = this.meRow(); const l = me && store.get('locs', {})[me.partner_id]; return l ? !!l.sharing : null; },
+  async testPush(){ return {demo:true}; },
   async link(code){
     const users = this.users(), me = users.find(x => x.id === this.sid());
     if(!me || me.role !== 'bf') throw new Error('남친 계정만 연결할 수 있어');
@@ -820,11 +948,23 @@ const Remote = {
   },
   async link(code){ const {error} = await this.sb.rpc('link_partner', {code}); if(error) throw new Error(why(error)); return this.me(); },
   async updateProfile(patch){ const {error} = await this.sb.from('profiles').update(patch).eq('id', me.id); if(error) throw new Error(/duplicate|unique/i.test(error.message) ? '이미 있는 아이디야' : /username_format/.test(error.message) ? '아이디는 영문 소문자·숫자·_ 3~20자로 해줘' : why(error)); const m = await this.me(); if(m) store.set('me_cache', m); return m; },
+  async deleteAccount(){ const {error} = await this.sb.rpc('gth_delete_account'); if(error) throw new Error(/function|schema/i.test(error.message) ? 'Supabase에서 setup.sql을 다시 실행해야 탈퇴할 수 있어' : why(error)); store.set('me_cache', null); },
   async changePassword(pw){ const {error} = await this.sb.auth.updateUser({password:pw}); if(error) throw new Error(/same|different/i.test(error.message) ? '지금 비밀번호와 달라야 해' : /reauth|recent/i.test(error.message) ? '보안을 위해 로그아웃했다가 다시 로그인한 뒤 바꿔줘' : why(error)); },
   async places(){ const {data, error} = await this.sb.from('places').select('*').order('created_at'); if(error) throw error; return data || []; },
-  async addPlace(pl){ const {error} = await this.sb.from('places').insert({...pl, owner_id:me.id}); if(error) throw new Error(why(error)); },
+  async addPlace(pl){ let {error} = await this.sb.from('places').insert({...pl, owner_id:me.id}); if(error && /memo/.test(error.message || '')){ const {memo, ...rest} = pl; ({error} = await this.sb.from('places').insert({...rest, owner_id:me.id})); if(!error) help('메모 칸이 아직 없어서 메모는 빼고 저장했어. Supabase SQL을 한 번 더 실행해줘.', 7000); } if(error) throw new Error(why(error)); },
   async removePlace(id){ const {error} = await this.sb.from('places').delete().eq('id', id); if(error) throw new Error(why(error)); },
+  async updatePlace(id, patch){ const {error} = await this.sb.from('places').update(patch).eq('id', id); if(error) throw new Error(why(error)); },
   async setLocation(lat, lng, sharing){ const {error} = await this.sb.from('locations').upsert({user_id:me.id, lat, lng, sharing, updated_at:now()}); if(error) throw new Error(why(error)); },
+  async partnerSharing(){ const {data, error} = await this.sb.rpc('gth_partner_sharing'); if(error) throw error; return data; },
+  async testPush(kind){
+    const {data, error} = await this.sb.functions.invoke('send-push', {body:{test:kind}});
+    if(error){
+      const st = error.context && error.context.status; let msg = '';
+      try{ msg = (await error.context.json()).error || ''; }catch{}
+      const e = new Error(msg || error.message || '함수 호출 실패'); e.status = st; e.kind = error.name; throw e;
+    }
+    return data || {};
+  },
   async partnerLocation(){ if(!me.partner) return null; const {data} = await this.sb.from('locations').select('*').eq('user_id', me.partner.id).maybeSingle(); return data && data.sharing ? data : null; },
   async missions(){ const {data, error} = await this.sb.from('missions').select('*').order('created_at', {ascending:false}); if(error) throw error; return data || []; },
   async create(m){ const {error} = await this.sb.from('missions').insert(m); if(error) throw new Error(why(error)); },
@@ -840,7 +980,7 @@ const Remote = {
   async notes(){ const {data, error} = await this.sb.from('notifications').select('*').order('created_at', {ascending:false}).limit(60); if(error) throw error; return data || []; },
   async markRead(){ await this.sb.from('notifications').update({read:true}).eq('to_id', me.id).eq('read', false); },
   async savePush(j){ const {error} = await this.sb.rpc('save_push_subscription', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth}); if(error) throw new Error(why(error)); },
-  pushNow(){ try{ this.sb.functions.invoke('send-push', {body:{}}).catch(() => {}); }catch{} },
+  pushNow(){ try{ this.sb.functions.invoke('send-push', {body:{}}).then(({error}) => { if(error) pushFail(error); }).catch(pushFail); }catch(e){ pushFail(e); } },
   subscribe(cb){
     const ch = this.sb.channel('gth-live');
     for(const t of ['missions','items','purchases','notifications','places','locations']) ch.on('postgres_changes', {event:'*', schema:'public', table:t}, () => cb());
@@ -897,7 +1037,7 @@ async function boot(){
   }
   if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
     navigator.serviceWorker.register('sw.js').catch(() => {});
-    navigator.serviceWorker.addEventListener('message', e => { if(!e.data || !me || !me.partner) return; if(e.data.type === 'gth-push') refresh(); if(e.data.type === 'gth-open-alerts') openAlerts(); });
+    navigator.serviceWorker.addEventListener('message', e => { if(!e.data || !me || !me.partner) return; if(e.data.type === 'gth-push') refresh(); if(e.data.type === 'gth-open-alerts'){ closeStore(); view(openSettings); view(openAlerts); } });
   }
   document.addEventListener('visibilitychange', () => { if(!document.hidden && me && me.partner) refresh(); });
   try{ me = await B.init(); }catch{ me = null; }
@@ -1011,19 +1151,24 @@ async function logout(){
   lastStatusSig = null; try{ const c = await caches.open('gth-settings'); await c.put('status-on', new Response('0')); }catch{}
   clearInterval(pollT); clearInterval(linkT); unsub && unsub(); unsub = null;
   clearInterval(clockT); clearInterval(tickT);
-  await B.signOut(); me = null; missions = []; items = []; purchases = []; notes = []; places = []; partnerLoc = null; shownHearts = null; shopOpen = false; alertsOpen = false;
+  try{ await B.signOut(); }catch{} me = null; missions = []; items = []; purchases = []; notes = []; places = []; partnerLoc = null; shownHearts = null; shopOpen = false; alertsOpen = false;
   markers.forEach(m => map && map.removeLayer(m)); markers.clear(); placeMarkers.forEach(m => map && map.removeLayer(m)); placeMarkers.clear();
   if(partnerMarker && map){ map.removeLayer(partnerMarker); partnerMarker = null; } clearRoute();
-  closeSheet(); $('#help').classList.remove('on'); setTab(false); show('#auth');
+  closePop(); closeSheet(); closeStore(); $('#help').classList.remove('on'); setTab(false); show('#auth');
 }
 
 /* ---------- 메인 ---------- */
 const isGf = () => me.role === 'gf';
 const giverName = () => isGf() ? me.nickname : me.partner.nickname;
-const giverAv = () => isGf() ? me.avatar : me.partner.avatar;
+const giverAv = () => isGf() ? null : me.partner.avatar;   // 내 화면에는 내 사진을 안 띄움
 
 function startApp(){
   show('#app');
+  if(!hasConsent()){
+    if(store.get('share_' + me.id, null) !== false) B.setLocation(0, 0, false).catch(() => {});   // 동의 전엔 서버에 내 위치가 없게
+    store.set('share_' + me.id, false);
+    if(store.get('locask_' + me.id) !== 'no') setTimeout(() => showConsent(), 400);
+  }
   if(!map) initMap(); else setTimeout(() => map.invalidateSize(), 50);
   renderPfp(); renderBar(); renderRail(); tickClock(); lastShare = null; if(myPos) setMyPos();
   clearInterval(clockT); clockT = setInterval(tickClock, 15000);
@@ -1064,9 +1209,12 @@ function gtaLayers(S, F){
     line('rail', ['rail','transit'], GTA.rail, [12, .7, 16, 2], {minzoom:12, paint:{'line-dasharray':[3, 2]}}),
     {id:'water-name', type:'symbol', source:S, 'source-layer':'water_name', layout:{'text-field':name, 'text-font':[F.ital], 'text-size':13}, paint:{'text-color':GTA.label, 'text-halo-color':GTA.water, 'text-halo-width':1.2}},
     {id:'road-name', type:'symbol', source:S, 'source-layer':'transportation_name', minzoom:15, layout:{'symbol-placement':'line', 'text-field':name, 'text-font':[F.bold], 'text-size':W([15, 10, 18, 13]), 'text-max-angle':30}, paint:{'text-color':GTA.sub, 'text-halo-color':GTA.halo, 'text-halo-width':1.6}},
-    {id:'poi-dot', type:'circle', source:S, 'source-layer':'poi', minzoom:16, filter:['<=', ['coalesce', ['get', 'rank'], 99], 40], paint:{'circle-radius':2.6, 'circle-color':GTA.poi, 'circle-stroke-color':GTA.halo, 'circle-stroke-width':1}},
-    {id:'poi-main', type:'symbol', source:S, 'source-layer':'poi', minzoom:15, maxzoom:17, filter:['<=', ['coalesce', ['get', 'rank'], 99], 12], layout:{'text-field':name, 'text-font':[F.bold], 'text-size':11, 'text-max-width':7, 'text-variable-anchor':['top','bottom','left','right'], 'text-radial-offset':.5, 'text-padding':3, 'symbol-sort-key':['coalesce', ['get', 'rank'], 99]}, paint:{'text-color':GTA.poi, 'text-halo-color':GTA.halo, 'text-halo-width':1.6}},
-    {id:'poi-all', type:'symbol', source:S, 'source-layer':'poi', minzoom:17, layout:{'text-field':name, 'text-font':[F.bold], 'text-size':W([17, 11.5, 19, 13.5]), 'text-max-width':7, 'text-variable-anchor':['top','bottom','left','right'], 'text-radial-offset':.5, 'text-padding':2, 'symbol-sort-key':['coalesce', ['get', 'rank'], 99]}, paint:{'text-color':GTA.poi, 'text-halo-color':GTA.halo, 'text-halo-width':1.6}},
+    {id:'bname', type:'symbol', source:'bnames', minzoom:15, filter:['==', ['get', 'k'], 'b'], layout:{'text-field':['get', 'n'], 'text-font':[F.bold], 'text-size':W([15, 10.5, 19, 14]), 'text-max-width':7, 'text-padding':.5, 'text-variable-anchor':['center','top','bottom','left','right'], 'text-radial-offset':.3, 'symbol-sort-key':['get', 'r']}, paint:{'text-color':GTA.sub, 'text-halo-color':GTA.halo, 'text-halo-width':1.5}},
+    {id:'poi-dot', type:'circle', source:S, 'source-layer':'poi', minzoom:15, paint:{'circle-radius':W([15, 2, 19, 3.2]), 'circle-color':GTA.poi, 'circle-stroke-color':GTA.halo, 'circle-stroke-width':1}},
+    {id:'poi-main', type:'symbol', source:S, 'source-layer':'poi', minzoom:14, maxzoom:15, filter:['<=', ['coalesce', ['get', 'rank'], 99], 20], layout:{'text-field':name, 'text-font':[F.bold], 'text-size':10.5, 'text-max-width':7, 'text-variable-anchor':['top','bottom','left','right'], 'text-radial-offset':.5, 'text-padding':2, 'symbol-sort-key':['coalesce', ['get', 'rank'], 99]}, paint:{'text-color':GTA.poi, 'text-halo-color':GTA.halo, 'text-halo-width':1.6}},
+    {id:'poi-all', type:'symbol', source:S, 'source-layer':'poi', minzoom:15, layout:{'text-field':name, 'text-font':[F.bold], 'text-size':W([15, 10.5, 17, 11.5, 19, 13.5]), 'text-max-width':7, 'text-variable-anchor':['top','bottom','left','right'], 'text-radial-offset':.55, 'text-padding':1, 'symbol-sort-key':['coalesce', ['get', 'rank'], 99]}, paint:{'text-color':GTA.poi, 'text-halo-color':GTA.halo, 'text-halo-width':1.6}},
+    {id:'park-name', type:'symbol', source:S, 'source-layer':'park', minzoom:14, filter:['has', 'name'], layout:{'text-field':name, 'text-font':[F.bold], 'text-size':W([14, 10.5, 18, 13]), 'text-max-width':7, 'text-padding':2, 'symbol-placement':'point'}, paint:{'text-color':GTA.parkText, 'text-halo-color':GTA.halo, 'text-halo-width':1.6}},
+    {id:'bname-area', type:'symbol', source:'bnames', minzoom:14.5, filter:['==', ['get', 'k'], 'a'], layout:{'text-field':['get', 'n'], 'text-font':[F.bold], 'text-size':W([14.5, 11, 18, 14]), 'text-max-width':7, 'text-padding':2}, paint:{'text-color':GTA.label, 'text-halo-color':GTA.halo, 'text-halo-width':2}},
     {id:'place-small', type:'symbol', source:S, 'source-layer':'place', minzoom:12, filter:cls(['suburb','quarter','neighbourhood']), layout:{'text-field':name, 'text-font':[F.bold], 'text-size':W([12, 11, 16, 16]), 'text-transform':'uppercase', 'text-letter-spacing':.08, 'text-max-width':8}, paint:{'text-color':GTA.label, 'text-halo-color':GTA.halo, 'text-halo-width':2}},
     {id:'place-big', type:'symbol', source:S, 'source-layer':'place', maxzoom:13, filter:cls(['city','town']), layout:{'text-field':name, 'text-font':[F.bold], 'text-size':W([6, 12, 12, 22]), 'text-transform':'uppercase', 'text-letter-spacing':.1}, paint:{'text-color':GTA.label, 'text-halo-color':GTA.halo, 'text-halo-width':2.4}}
   ];
@@ -1079,7 +1227,7 @@ async function makeGtaLayer(){
   const fonts = new Set();
   (base.layers || []).forEach(l => { const f = l.layout && l.layout['text-font']; if(Array.isArray(f)) f.forEach(x => typeof x === 'string' && fonts.add(x)); });
   const pick = w => [...fonts].find(f => f.includes(w)) || [...fonts][0] || 'Noto Sans Regular';
-  const style = {version:8, glyphs:base.glyphs, sources:{omt:base.sources[key]}, layers:gtaLayers('omt', {bold:pick('Bold'), ital:pick('Italic')})};
+  const style = {version:8, glyphs:base.glyphs, sources:{omt:base.sources[key], bnames:{type:'geojson', data:{type:'FeatureCollection', features:[]}}}, layers:gtaLayers('omt', {bold:pick('Bold'), ital:pick('Italic')})};
   return L.maplibreGL({
     style, localIdeographFontFamily:"'Noto Sans KR',sans-serif",
     attributionControl:{customAttribution:'© <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}
@@ -1128,7 +1276,7 @@ async function setMapType(t, persist = true){
     if(!gtaLayer) gtaLayer = await makeGtaLayer();
     if(store.get('maptype2', 'real') === 'virtual') return;
     gtaLayer.addTo(map); watchGta();
-    const gl = gtaLayer.getMaplibreMap && gtaLayer.getMaplibreMap(); if(gl && !gl._palHook){ gl._palHook = true; gl.on('load', applyPalette); gl.on('styledata', () => setTimeout(applyPalette, 0)); }
+    const gl = gtaLayer.getMaplibreMap && gtaLayer.getMaplibreMap(); if(gl && !gl._palHook){ gl._palHook = true; gl.on('load', () => { applyPalette(); bnPaint(true); bnRequestView(); }); if(!map._bnHook){ map._bnHook = true; map.on('moveend', () => { clearTimeout(bnMoveT); bnMoveT = setTimeout(bnRequestView, 600); }); } gl.on('styledata', () => setTimeout(applyPalette, 0)); }
   }catch(e){ console.warn('GTA 지도 실패, 기본 지도로', e); useOsm(); }
 }
 function watchGta(){
@@ -1178,28 +1326,79 @@ function setMyPos(){
   drawRoute(); renderObjective(); shareLocation();
 }
 function meHtml(){
-  const av = me && me.avatar;
+  // 내 위치는 늘 GTA 화살표 (프로필 사진은 상대 지도에서만 하트 동그라미 안에 떠)
   const ring = `<svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="30.5 8.8" stroke-linecap="round" transform="rotate(-18 30 30)"/></svg>`;
-  const core = av ? `<img src="${esc(av)}" alt="">` : `<svg viewBox="0 0 24 24" style="transform:rotate(${heading}deg)"><path d="M12 2.6 19.4 20.6 12 16.4 4.6 20.6z" fill="#1d1c3a"/></svg>`;
-  return `<div class="pme${virtual ? ' v' : ''}">${ring}<div class="core">${core}</div>${av ? `<i class="dir" style="transform:rotate(${heading}deg)"></i>` : ''}</div>`;
+  return `<div class="pme${virtual ? ' v' : ''}">${ring}<div class="core"><svg viewBox="0 0 24 24" style="transform:rotate(${heading}deg)"><path d="M12 2.6 19.4 20.6 12 16.4 4.6 20.6z" fill="#1d1c3a"/></svg></div></div>`;
 }
+/* ---------- 위치정보 이용 동의 ---------- */
+function showConsent(){
+  const p = me.partner ? me.partner.nickname : '연인';
+  const contact = CONFIG.CONTACT ? esc(CONFIG.CONTACT) : '이 앱을 알려준 사람(만든 사람)에게 직접 말해줘';
+  $('#consentBody').innerHTML = `
+    <div class="cs-badge">LOCATION</div>
+    <h2>위치정보 이용 동의</h2>
+    <p class="cs-lead">GTH는 친구들끼리 쓰는 작은 무료 앱이야. 위치를 어떻게 쓰는지 읽고 정해줘. <b>동의하지 않아도</b> 미션·상점·지도는 다 쓸 수 있어.</p>
+    <dl>
+      <dt>무엇을</dt><dd>이 폰의 현재 위치 (GPS)</dd>
+      <dt>왜</dt><dd>① 지도에 내 위치와 미션까지의 도보 경로를 보여주려고<br>② <b>내 위치 보여주기</b>를 켜면 연결된 연인(<b>${esc(p)}</b>)에게 내 위치를 하트로 보여주려고</dd>
+      <dt>누가 봐</dt><dd>연결된 연인 1명만, 내가 보여주기를 켰을 때만</dd>
+      <dt>얼마나 보관</dt><dd>서버에는 <b>가장 최근 위치 1곳만</b> 저장해. 지난 위치 기록은 안 남아. 보여주기를 끄면 바로 지워지고, 탈퇴하면 계정과 함께 바로 삭제돼</dd>
+      <dt>밖으로 보내는 것</dt><dd>도보 경로를 계산할 때 출발·도착 좌표가 경로 서버(FOSSGIS, 독일)로 보내져. 장소 검색어는 OpenStreetMap 검색 서버로 가. (지도 그림과 건물 이름은 보고 있는 화면 범위로 지도 서버에서 받아와) 동의 안 하면 경로 서버로 보내지 않고 직선(격자) 경로로만 보여줘</dd>
+      <dt>내 권리</dt><dd>언제든 <b>설정</b>에서 보여주기를 끄거나 동의를 철회할 수 있고, <b>프로필</b>에서 탈퇴할 수 있어</dd>
+      <dt>문의</dt><dd>${contact}</dd>
+    </dl>
+    <div class="acts"><button class="btn" id="csYes">동의하고 내 위치 보여주기 켜기</button><button class="btn ghost" id="csNo">동의 안 함 (위치 공유 없이 쓰기)</button></div>`;
+  $('#consent').classList.add('on');
+  $('#csYes').onclick = async () => {
+    $('#csYes').disabled = true;
+    try{
+      const t = now(); const m = await B.updateProfile({loc_consent_at:t});
+      me = m && m.id ? m : Object.assign(me, {loc_consent_at:t});
+      store.set('locask_' + me.id, 'yes');
+      $('#consent').classList.remove('on');
+      await setSharing(true); renderRail(); drawRoute();
+    }catch(e){ $('#csYes').disabled = false; help('저장하지 못했어: ' + esc(e.message || '') + ' · setup.sql을 다시 실행했는지 확인해줘', 7000); }
+  };
+  $('#csNo').onclick = async () => {
+    store.set('locask_' + me.id, 'no'); store.set('share_' + me.id, false);
+    $('#consent').classList.remove('on');
+    try{ await B.setLocation(0, 0, false); }catch{}
+    help('위치 공유 없이 시작할게. 나중에 <b>설정 → 위치정보 이용 동의</b>에서 바꿀 수 있어.', 5000);
+  };
+}
+async function withdrawConsent(){
+  try{ await B.setLocation(0, 0, false); }catch{}
+  try{ const m = await B.updateProfile({loc_consent_at:null}); me = m && m.id ? m : Object.assign(me, {loc_consent_at:null}); }catch(e){ return help('저장하지 못했어: ' + esc(e.message || ''), 5000); }
+  store.set('share_' + me.id, false); store.set('locask_' + me.id, 'no'); routeCache.clear(); routeInfo.clear();
+  help('위치정보 이용 동의를 철회했어. 서버에 있던 내 위치도 지웠어.', 4500); drawRoute();
+}
+
 /* 위치 공유: 켠 사람의 위치만 연인 지도에 하트 동그라미로 */
-const shareOn = () => !!me && store.get('share_' + me.id, false);
+const hasConsent = () => !!(me && me.loc_consent_at);
+const shareOn = () => !!me && hasConsent() && store.get('share_' + me.id, false);
+let shareWarned = false, pushWarned = false, partnerShare = null;
+function pushFail(e){
+  console.warn('push', e);
+  if(pushWarned || !store.get('push_on_' + (me && me.id), false)) return;
+  pushWarned = true;
+  help('폰 알림을 보내지 못했어. <b>설정 → 알림 테스트</b>에서 원인을 확인해봐.', 7000);
+}
 let lastShare = null;
 async function shareLocation(force){
   if(!me || !me.partner || !myPos || !shareOn()) return;
   const t = Date.now();
   if(!force && lastShare && dist(lastShare.p, myPos) < 15 && t - lastShare.t < 90000) return;
   lastShare = {p:myPos, t};
-  try{ await B.setLocation(myPos[0], myPos[1], true); }catch(e){ console.warn('share', e); }
+  try{ await B.setLocation(myPos[0], myPos[1], true); }
+  catch(e){ console.warn('share', e); lastShare = null; if(!shareWarned){ shareWarned = true; help('내 위치를 연인에게 보내지 못했어. Supabase SQL Editor에서 setup.sql을 한 번 더 실행했는지 확인해줘.', 8000); } }
 }
 async function setSharing(on){
   store.set('share_' + me.id, on); lastShare = null;
   try{
     if(on){ if(myPos) await B.setLocation(myPos[0], myPos[1], true); }
-    else await B.setLocation(myPos ? myPos[0] : 0, myPos ? myPos[1] : 0, false);
-  }catch(e){ help('저장하지 못했어: ' + esc(e.message || '')); }
-  help(on ? `이제 <b>${esc(me.partner.nickname)}</b> 지도에 내 위치가 보여.` : '위치 공유를 껐어. 연인 지도에서 내 위치가 사라져.', 4000);
+    else await B.setLocation(0, 0, false);   // 끄면 서버에 남은 내 위치 값도 지움
+  }catch(e){ return help('저장하지 못했어: ' + esc(e.message || '') + ' · setup.sql을 다시 실행했는지 확인해줘', 7000); }
+  help(on ? `내 위치 보여주기 켜짐. <b>${esc(me.partner.nickname)}</b> 지도에 내 위치가 하트로 떠.` : `내 위치 보여주기 꺼짐. <b>${esc(me.partner.nickname)}</b> 지도에서 내 위치가 사라져.`, 4000);
 }
 let partnerMarker = null;
 function renderPartner(){
@@ -1208,8 +1407,9 @@ function renderPartner(){
   if(!l || !filters.partner || !me || !me.partner){ if(partnerMarker){ map.removeLayer(partnerMarker); partnerMarker = null; } return; }
   const av = me.partner.avatar, old = Date.now() - new Date(l.updated_at) > 3600e3;
   const html = `<div class="ptn${old ? ' old' : ''}"><div class="c">${av ? `<img src="${esc(av)}" alt="">` : ico('💗')}</div><b>${HEART.replace('<svg ', '<svg fill="#ff3d8b" ')}</b><span>${esc(me.partner.nickname)} · ${ago(l.updated_at)}</span></div>`;
-  const icon = L.divIcon({className:'', html, iconSize:[46,46], iconAnchor:[23,23]});
-  if(!partnerMarker){ partnerMarker = L.marker([l.lat, l.lng], {icon, zIndexOffset:900}).addTo(map); partnerMarker.on('click', () => map.flyTo(partnerMarker.getLatLng(), 17, {duration:.6})); }
+  const near = myPos && dist(myPos, [l.lat, l.lng]) < 30;
+  const icon = L.divIcon({className:'', html:near ? html.replace('class="ptn', 'class="ptn near') : html, iconSize:[46,46], iconAnchor:near ? [-14, 60] : [23,23]});
+  if(!partnerMarker){ partnerMarker = L.marker([l.lat, l.lng], {icon, zIndexOffset:900}).addTo(map); partnerMarker.on('click', () => openPartnerPop()); }
   else { partnerMarker.setLatLng([l.lat, l.lng]); partnerMarker.setIcon(icon); }
 }
 /* 내 장소 핀 (집·학교 …) */
@@ -1221,7 +1421,7 @@ function renderPlaces(){
     keep.add(pl.id);
     const icon = L.divIcon({className:'', html:pinHtml(placeIcon(pl.kind), 'place', esc(pl.name)), iconSize:[36,46], iconAnchor:[18,44]});
     let mk = placeMarkers.get(pl.id);
-    if(!mk){ mk = L.marker([pl.lat, pl.lng], {icon, zIndexOffset:-50}).addTo(map); mk.on('click', () => view(openPlace, pl.id)); placeMarkers.set(pl.id, mk); }
+    if(!mk){ mk = L.marker([pl.lat, pl.lng], {icon, zIndexOffset:-50}).addTo(map); mk.on('click', () => openPlacePop(pl.id)); placeMarkers.set(pl.id, mk); }
     else { mk.setIcon(icon); mk.setLatLng([pl.lat, pl.lng]); }
   }
   for(const [id, mk] of placeMarkers) if(!keep.has(id)){ map.removeLayer(mk); placeMarkers.delete(id); }
@@ -1243,9 +1443,16 @@ function enableVirtual(on, why, persist = true){
 const filters = Object.assign({route:true, missions:true, places:true, partner:true}, store.get('filters', {}));
 const RAIL = [['route','arrow','경로'],['missions','💗','미션'],['places','🏠','내 장소'],['partner','couple','연인 위치']];
 function renderRail(){
-  $('#rail').innerHTML = RAIL.map(([k, icon, name]) => `<button class="${filters[k] ? 'on' : ''}" data-f="${k}" aria-label="${name} 보기">${ico(icon)}</button>`).join('');
+  if(!me || !me.partner) return;
+  const on = k => k === 'partner' ? filters.partner && partnerShare !== false : filters[k];
+  $('#rail').innerHTML = RAIL.map(([k, icon, name]) => `<button class="${on(k) ? 'on' : ''}" data-f="${k}" aria-label="${name}">${ico(icon)}</button>`).join('');
   $('#rail').querySelectorAll('button').forEach(b => b.onclick = () => {
-    const k = b.dataset.f; filters[k] = !filters[k]; store.set('filters', filters); renderRail();
+    const k = b.dataset.f;
+    if(k === 'partner' && partnerShare === false){
+      return help(`<b>${esc(me.partner.nickname)}</b>이(가) 위치 공유를 꺼뒀어. ${esc(me.partner.nickname)}이(가) 설정에서 켜야 볼 수 있어.`, 4500);
+    }
+    filters[k] = !filters[k];
+    if(k === 'partner' && filters[k] && !partnerLoc){ store.set('filters', filters); renderRail(); renderPartner(); return help(`${esc(me.partner.nickname)} 위치가 아직 없어. ${esc(me.partner.nickname)}이(가) 앱을 열면 떠.`, 4000); } store.set('filters', filters); renderRail();
     help(`${RAIL.find(r => r[0] === k)[2]} ${filters[k] ? '보이기' : '숨기기'}`, 1500);
     renderMarkers(); renderPlaces(); renderPartner(); drawRoute();
   });
@@ -1263,7 +1470,6 @@ function renderBar(){
   const T = $('#tabs');
   T.querySelector('[data-tab="list"]').innerHTML = '미션' + bd(active);
   T.querySelector('[data-tab="shop"]').innerHTML = '상점' + bd(newItems);
-  T.querySelector('[data-tab="alerts"]').innerHTML = '알림' + bd(unread);
   $('#hints').innerHTML = `<button class="hint2" id="hCenter">중앙 재정렬<i>${HINT_ICON.center}</i></button>`
     + (isGf() ? `<button class="hint2 pri" id="hNew">미션 보내기<i>${HINT_ICON.x}</i></button>` : `<button class="hint2 pri" id="hList">미션 목록<i>${HINT_ICON.x}</i></button>`);
   $('#hCenter').onclick = recenter;
@@ -1272,18 +1478,22 @@ function renderBar(){
 }
 function renderBell(){
   const n = notes.filter(x => !x.read).length;
-  const t = $('#tabs [data-tab="alerts"]'); if(t) t.innerHTML = '알림' + (n ? `<span class="tbadge">${n > 9 ? '9+' : n}</span>` : '');
+  const g = $('#setBtn'); let bd = g.querySelector('.tbadge'); if(!bd){ bd = document.createElement('span'); bd.className = 'tbadge'; g.appendChild(bd); }
+  bd.textContent = n > 9 ? '9+' : n; bd.style.display = n ? '' : 'none';
   try{ if(navigator.setAppBadge){ n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } }catch{}
 }
 function syncTabs(){
   const open = $('#sheet').classList.contains('on');
-  const cur = !open ? 'map' : listOpen ? 'list' : shopOpen ? 'shop' : alertsOpen ? 'alerts' : '';
+  const cur = storeOpen ? 'shop' : !open ? 'map' : listOpen ? 'list' : '';
   $('#tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === cur));
 }
 function tabGo(t){
+  closePop();
   navStack = []; curView = null;
+  if(t !== 'shop') closeStore();
   if(t === 'map') return closeSheet();
-  const fn = {list:openList, shop:() => { armBuy = null; armItemDel = null; openShop(); }, alerts:() => openAlerts()}[t];
+  if(t === 'shop'){ closeSheet(); return openStore(); }
+  const fn = {list:openList}[t];
   curView = {fn, args:[]}; fn(); syncTabs();
 }
 $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => tabGo(b.dataset.tab));
@@ -1294,8 +1504,8 @@ function recenter(){
 
 /* ---------- 시계 + 낮밤 지도 색 ---------- */
 function clockText(d = new Date()){ let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, '0'), ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return `${h}:${m} ${ap}`; }
-const PAL_NIGHT = {bg:'#1e2150', dim:'#24285a', bld:'#3c4182', bldLine:'#4d529a', park:'#1b6a5b', sand:'#3d3526', water:'#383d7c', road:'#8b8db0', major:'#a9abc9', path:'#6c6f9a', rail:'#6a6ea2', label:'#e3e4f6', sub:'#c3c5e2', halo:'#191b44', aero:'#2b2f63', poi:'#c9cbed'};
-const PAL_DAY   = {bg:'#dfe1e8', dim:'#d5d8e2', bld:'#b2c6de', bldLine:'#9ab0cc', park:'#a6d79c', sand:'#f1dfa9', water:'#4fb4d8', road:'#ffffff', major:'#fdfdff', path:'#eceef4', rail:'#9aa0bb', label:'#2a3150', sub:'#596080', halo:'#f5f6fa', aero:'#e8e9ef', poi:'#3a4170'};
+const PAL_NIGHT = {parkText:'#9fe3c4', bg:'#1e2150', dim:'#24285a', bld:'#3c4182', bldLine:'#4d529a', park:'#1b6a5b', sand:'#3d3526', water:'#383d7c', road:'#8b8db0', major:'#a9abc9', path:'#6c6f9a', rail:'#6a6ea2', label:'#e3e4f6', sub:'#c3c5e2', halo:'#191b44', aero:'#2b2f63', poi:'#c9cbed'};
+const PAL_DAY   = {parkText:'#2f6e3c', bg:'#dfe1e8', dim:'#d5d8e2', bld:'#b2c6de', bldLine:'#9ab0cc', park:'#a6d79c', sand:'#f1dfa9', water:'#4fb4d8', road:'#ffffff', major:'#fdfdff', path:'#eceef4', rail:'#9aa0bb', label:'#2a3150', sub:'#596080', halo:'#f5f6fa', aero:'#e8e9ef', poi:'#3a4170'};
 const DUSK = '#ff8a7a';
 function hexMix(a, b, t){ const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 function daylight(d = new Date()){
@@ -1328,9 +1538,77 @@ function applyPalette(){
   set('road-name', 'text-color', P.sub); set('road-name', 'text-halo-color', P.halo);
   ['poi-main','poi-all'].forEach(id => { set(id, 'text-color', P.poi); set(id, 'text-halo-color', P.halo); });
   set('poi-dot', 'circle-color', P.poi); set('poi-dot', 'circle-stroke-color', P.halo);
-  ['place-small','place-big'].forEach(id => { set(id, 'text-color', P.label); set(id, 'text-halo-color', P.halo); });
+  ['place-small','place-big','bname-area'].forEach(id => { set(id, 'text-color', P.label); set(id, 'text-halo-color', P.halo); });
+  set('bname', 'text-color', P.sub); set('bname', 'text-halo-color', P.halo);
+  set('park-name', 'text-color', P.parkText); set('park-name', 'text-halo-color', P.halo);
   set('water-name', 'text-color', P.label); set('water-name', 'text-halo-color', P.water);
 }
+/* ---------- 건물·아파트 이름 더 보기 ----------
+   지도 타일에는 가게·학교 같은 장소 이름만 들어 있어서, 이름 붙은 건물(OO빌딩, 101동)과
+   아파트 단지 이름은 OpenStreetMap(Overpass)에서 화면 주변만 조금씩 받아와 붙인다.
+   한 칸(약 1km) 단위로 저장해두고 7일 동안 다시 묻지 않음. 요청은 1.5초에 1번까지. */
+const BN_CELL = .01, BN_KEEP = 150, BN_TTL = 7 * 864e5;
+try{ localStorage.removeItem(P + 'bn_cells'); }catch{}   // 예전 버전 캐시 정리
+const bnCells = new Map(Object.entries(store.get('bn_cells2', {}) || {}));
+let bnQueue = [], bnBusy = false, bnWait = 1500, bnMoveT = null, bnPaintT = null;
+function bnSave(){
+  const arr = [...bnCells.entries()].sort((a, b) => b[1].t - a[1].t).slice(0, BN_KEEP);
+  bnCells.clear(); arr.forEach(([k, v]) => bnCells.set(k, v));
+  try{ store.set('bn_cells2', Object.fromEntries(arr)); }catch{ try{ store.set('bn_cells2', {}); }catch{} }
+}
+function bnKeys(pad){
+  const b = map.getBounds(), out = [];
+  const y0 = Math.floor(b.getSouth() / BN_CELL) - pad, y1 = Math.floor(b.getNorth() / BN_CELL) + pad;
+  const x0 = Math.floor(b.getWest() / BN_CELL) - pad, x1 = Math.floor(b.getEast() / BN_CELL) + pad;
+  for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) out.push(y + ':' + x);
+  return out;
+}
+function bnGl(){ const gl = gtaLayer && map && map.hasLayer(gtaLayer) && gtaLayer.getMaplibreMap && gtaLayer.getMaplibreMap(); return gl && gl.getSource && gl.getSource('bnames') ? gl : null; }
+function bnRequestView(){
+  if(!map || !bnGl() || map.getZoom() < 14.5) return;
+  const keys = bnKeys(0); if(keys.length > 12) return;
+  const t = Date.now();
+  bnQueue = keys.filter(k => { const c = bnCells.get(k); return !c || t - c.t > BN_TTL; });
+  bnPaint(); bnPump();
+}
+async function bnPump(){
+  if(bnBusy || !bnQueue.length) return;
+  bnBusy = true;
+  const k = bnQueue.shift(), [y, x] = k.split(':').map(Number);
+  const bb = [y * BN_CELL, x * BN_CELL, (y + 1) * BN_CELL, (x + 1) * BN_CELL].map(v => v.toFixed(4)).join(',');
+  const q = `[out:csv(::type,::lat,::lon,name,"name:ko","addr:housename",landuse)][timeout:25];(nwr["building"]["name"](${bb});nwr["building"]["addr:housename"](${bb});nwr["building:part"]["name"](${bb});nwr["landuse"="residential"]["name"](${bb}););out center qt;`;
+  try{
+    const r = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data=' + encodeURIComponent(q)});
+    const txt = r.ok ? await r.text() : '';
+    // 정상 응답은 첫 줄이 머리글(@type…). 시간 초과·오류 응답은 저장하지 않고 나중에 다시 받음
+    if(r.ok && txt.startsWith('@type') && !/runtime error|remark/i.test(txt)){
+      const seen = new Set(), f = [];
+      for(const line of txt.split('\n').slice(1)){
+        const [type, lat, lon, name, nameKo, house, landuse] = line.split('\t');
+        const n = (nameKo || name || house || '').trim(), la = +lat, lo = +lon;
+        if(!n || n.length > 24 || !isFinite(la) || !isFinite(lo) || !la) continue;
+        const key = n + '@' + la.toFixed(4) + ',' + lo.toFixed(4); if(seen.has(key)) continue; seen.add(key);
+        f.push([n, +la.toFixed(6), +lo.toFixed(6), landuse ? 'a' : 'b']);
+      }
+      bnCells.set(k, {t:Date.now(), f}); bnSave(); bnPaint(); bnWait = 1500;
+    } else { bnQueue.push(k); bnWait = Math.min(Math.max(bnWait, 1500) * 3, 60000); }
+  }catch{ bnQueue.push(k); bnWait = Math.min(Math.max(bnWait, 1500) * 2, 30000); }
+  setTimeout(() => { bnBusy = false; bnPump(); }, bnWait);
+}
+function bnPaint(now){
+  clearTimeout(bnPaintT);
+  const run = () => {
+    const gl = bnGl(); if(!gl) return;
+    const feats = [];
+    for(const k of bnKeys(1)){
+      const c = bnCells.get(k); if(!c) continue;
+      for(const [n, lat, lng, kd] of c.f) feats.push({type:'Feature', properties:{n, k:kd, r:n.length}, geometry:{type:'Point', coordinates:[lng, lat]}});
+    }
+    try{ gl.getSource('bnames').setData({type:'FeatureCollection', features:feats}); }catch{}
+  };
+  if(now) run(); else bnPaintT = setTimeout(run, 150);
+}
+
 function tickClock(){ $('#clock').textContent = clockText(); applyPalette(); }
 
 /* 하트 = 미션으로 번 하트 - 상점에서 쓴 하트 (커플이 같이 봄) */
@@ -1351,15 +1629,16 @@ async function refresh(){
   if(refreshing){ again = true; return; }
   refreshing = true;
   try{
-    const [ms, its, ps, ns, pls, pl, mm] = await Promise.all([B.missions(), B.items().catch(() => items), B.purchases().catch(() => purchases), B.notes().catch(() => notes), B.places().catch(() => places), B.partnerLocation().catch(() => partnerLoc), B.me().catch(() => null)]);
+    const [ms, its, ps, ns, pls, pl, mm, psh] = await Promise.all([B.missions(), B.items().catch(() => items), B.purchases().catch(() => purchases), B.notes().catch(() => notes), B.places().catch(() => places), B.partnerLocation().catch(() => partnerLoc), B.me().catch(() => null), B.partnerSharing().catch(() => partnerShare)]);
     detect(ms); detectNotes(ns);
-    missions = ms; items = its; purchases = ps; notes = ns; places = pls; partnerLoc = pl;
+    missions = ms; items = its; purchases = ps; notes = ns; places = pls; partnerLoc = pl; partnerShare = psh;
     if(mm && mm.partner){ const before = JSON.stringify([me.avatar, me.nickname, me.partner.avatar, me.partner.nickname]); me = mm; if(B === Remote) store.set('me_cache', mm); if(before !== JSON.stringify([me.avatar, me.nickname, me.partner.avatar, me.partner.nickname])){ renderPfp(); setMyPos(); } }
-    renderHearts(); renderBar(); renderBell(); renderMarkers(); renderPlaces(); renderPartner(); renderObjective(); drawRoute(); updateStatusNote();
-    if(openId){ const m = missions.find(x => x.id === openId); if(m) rerender(() => openCard(m.id, true)); else closeSheet(); }
+    renderHearts(); renderBar(); renderBell(); renderMarkers(); renderPlaces(); renderPartner(); renderRail(); renderObjective(); drawRoute(); updateStatusNote();
+    if(openId){ const m = missions.find(x => x.id === openId); if(m) openCard(m.id, true); else closePop(); }
+    if(sel){ if(selTarget()) renderSelPop(); else closePop(); }
     if(listOpen) rerender(openList);
     const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#sheet input, #sheet textarea');
-    if(shopOpen && !typing) rerender(openShop);
+    if(storeOpen) renderStore();
     if(alertsOpen) rerender(() => openAlerts(true));
   }catch(e){ console.warn(e); }
   refreshing = false;
@@ -1397,7 +1676,12 @@ function detectNotes(list){
 function current(){
   if(!me || !me.partner) return null;
   if(openId) return missions.find(m => m.id === openId && m.status !== 'done');
-  if(!isGf()) return missions.find(m => m.status === 'accepted' && !expired(m));
+  if(sel) return selTarget();
+  if(!isGf()){
+    const acc = missions.filter(m => m.status === 'accepted' && !expired(m));
+    if(!myPos || acc.length < 2) return acc[0];
+    return acc.reduce((a, b) => dist(myPos, [a.lat, a.lng]) <= dist(myPos, [b.lat, b.lng]) ? a : b);
+  }
   return null;
 }
 function renderObjective(){
@@ -1408,10 +1692,12 @@ function renderObjective(){
   let t = '';
   if(isGf()){
     if(rep) t = `<b>${esc(iGa(p))}</b> 미션 성공을 요청했어. 확인해줘.`;
-    else if(acc) t = `<b>${esc(iGa(p))}</b> <i>${esc(acc.title)}</i> 수행 중.`;
+    else if(acc){ const n = live.filter(m => m.status === 'accepted').length; t = n > 1 ? `<b>${esc(iGa(p))}</b> 퀘스트 <i>${n}개</i> 수행 중.` : `<b>${esc(iGa(p))}</b> <i>${esc(acc.title)}</i> 수행 중.`; }
     else if(news) t = `<b>${esc(iGa(p))}</b> 퀘스트를 확인하길 기다리는 중.`;
   } else {
-    if(acc) t = `<b>${esc((acc.place || '표시된 곳') + '에서')}</b> ${esc(acc.title)}${myPos ? ` <i>${walkText(acc)}</i>` : ''}`;
+    const accN = live.filter(m => m.status === 'accepted').length, near = current();
+    if(accN > 1 && near) t = `진행 중 퀘스트 <b>${accN}개</b> · 가장 가까운 곳: ${esc(near.title)}${myPos ? ` <i>${walkText(near)}</i>` : ''}`;
+    else if(acc) t = `<b>${esc((acc.place || '표시된 곳') + '에서')}</b> ${esc(acc.title)}${myPos ? ` <i>${walkText(acc)}</i>` : ''}`;
     else if(news) t = `새 퀘스트 <b>${news}개</b>가 도착했어. 분홍 블립을 눌러봐.`;
   }
   o.innerHTML = t;
@@ -1423,6 +1709,7 @@ let routeSeq = 0, routeT = null, routeCredit = false;
 const rKey = (a, b) => [a[0].toFixed(4), a[1].toFixed(4), b[0].toFixed(5), b[1].toFixed(5)].join(',');
 function gridPath(a, b){ const mid = [a[0], b[1]], d = dist(a, mid) + dist(mid, b); return {pts:[a, mid, b], dist:d, dur:d / 1.25, real:false}; }
 async function getRoute(a, b){
+  if(!hasConsent()) return gridPath(a, b);   // 위치정보 동의 전에는 좌표를 경로 서버로 보내지 않음
   const k = rKey(a, b); if(routeCache.has(k)) return routeCache.get(k);
   let rt;
   try{
@@ -1453,7 +1740,8 @@ function drawRoute(){
     routeInfo.set(m.id, rt);
     if(seq !== routeSeq) return;
     paintRoute(rt.pts, !rt.real); renderObjective();
-    if(openId === m.id) rerender(() => openCard(m.id, true));
+    if(openId === m.id) openCard(m.id, true);
+    if(sel && selTarget() && selTarget().id === m.id) renderSelPop();
   }, 500);
 }
 const walkText = m => { const r = routeInfo.get(m.id); return r ? `도보 ${Math.max(1, Math.round(r.dur / 60))}분 · ${fmtD(r.dist)}` : (myPos ? fmtD(dist(myPos, [m.lat, m.lng])) : ''); };
@@ -1467,7 +1755,7 @@ function renderMarkers(){
     keep.add(m.id);
     const icon = L.divIcon({className:'', html:blip(m), iconSize:[36,46], iconAnchor:[18,44]});
     let mk = markers.get(m.id);
-    if(!mk){ mk = L.marker([m.lat, m.lng], {icon}).addTo(map); mk.on('click', () => view(openCard, m.id)); markers.set(m.id, mk); }
+    if(!mk){ mk = L.marker([m.lat, m.lng], {icon}).addTo(map); mk.on('click', () => openCard(m.id)); markers.set(m.id, mk); }
     else { mk.setIcon(icon); mk.setLatLng([m.lat, m.lng]); }
   }
   for(const [id, mk] of markers) if(!keep.has(id)){ map.removeLayer(mk); markers.delete(id); }
@@ -1488,7 +1776,8 @@ function cardHtml(m, tag){
   </div>`;
 }
 
-let openId = null, listOpen = false, armDel = false;
+let openId = null, listOpen = false, armDel = false, sel = null, storeOpen = false, stModal = null;   // stModal: 상점 팝업 {type:'item', id} | {type:'add'}
+//   // sel: 지도에서 누른 장소·연인 {type, id}
 const BACK = '<button class="back" id="backBtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
 function openSheet(html){
   html = html.includes('<h2 class="sh">') ? html.replace('<h2 class="sh">', '<h2 class="sh">' + BACK) : `<h2 class="sh">${BACK}<span>미션</span><span class="tagl">GTH</span></h2>` + html;
@@ -1500,6 +1789,7 @@ function openSheet(html){
 /* 화면 기록: 다른 화면으로 들어가면 쌓고, < 를 누르면 이전 화면으로 */
 let curView = null, navStack = [], sameView = false;
 function view(fn, ...args){
+  closePop(); closeStore();
   const open = $('#sheet').classList.contains('on');
   if(open && curView && !(curView.fn === fn && String(curView.args) === String(args))) navStack.push(curView);
   if(!open) navStack = [];
@@ -1507,13 +1797,18 @@ function view(fn, ...args){
 }
 function goBack(){ const v = navStack.pop(); if(v){ curView = v; v.fn(...v.args); } else closeSheet(); }
 function rerender(fn){ sameView = true; fn(); }
-function closeSheet(){ openId = null; listOpen = false; shopOpen = false; alertsOpen = false; armDel = false; navStack = []; curView = null; $('#sheet').classList.remove('on'); $('#shade').classList.remove('on'); drawRoute(); renderObjective(); if(me && me.partner) syncTabs(); }
+function closeSheet(){ listOpen = false; shopOpen = false; alertsOpen = false; armDel = false; navStack = []; curView = null; $('#sheet').classList.remove('on'); $('#shade').classList.remove('on'); drawRoute(); renderObjective(); if(me && me.partner) syncTabs(); }
 $('#shade').onclick = closeSheet;
 
 function openCard(id, silent){
   const m = missions.find(x => x.id === id); if(!m) return;
-  openId = id; listOpen = false; shopOpen = false; alertsOpen = false;
-  if(!silent){ armDel = false; map.panTo([m.lat, m.lng]); }
+  openId = id; sel = null;
+  if(!silent){
+    armDel = false;
+    // 핀이 팝업 위쪽에 보이도록 지도를 살짝 아래로 밀어줌
+    const pt = map.project([m.lat, m.lng]).add([0, map.getSize().y * .22]);
+    map.panTo(map.unproject(pt), {duration:.45});
+  }
   drawRoute();
   const nav = `<a class="btn ghost" href="https://map.kakao.com/link/to/${encodeURIComponent((m.place || m.title).replace(/,/g,' '))},${m.lat},${m.lng}" target="_blank" rel="noopener">길찾기</a>`;
   const p = me.partner.nickname, ex = expired(m);
@@ -1532,9 +1827,17 @@ function openCard(id, silent){
     else if(ex) acts = `<div class="acts"><div class="wait">시간이 지나서 끝난 미션이야</div>${del('미션 지우기')}</div>`;
     else acts = `<div class="acts"><div class="wait">${esc(p)}에게 도착했어 · 수락 기다리는 중</div>${del('미션 취소')}</div>`;
   }
-  openSheet(cardHtml(m) + acts);
-  $('#sheetBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(m, b.dataset.a, b));
+  showPop(cardHtml(m) + acts);
+  $('#popBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(m, b.dataset.a, b));
 }
+function showPop(html){ $('#popBody').innerHTML = html; $('#pop').classList.add('on'); $('#app').classList.add('popping'); renderObjective(); }
+function closePop(){
+  if(!$('#pop').classList.contains('on') && !openId && !sel) return;
+  openId = null; sel = null; armDel = false; $('#pop').classList.remove('on'); $('#app').classList.remove('popping'); drawRoute(); renderObjective();
+}
+$('#popX').onclick = closePop;
+$('#pop').onclick = e => { if(e.target.id === 'pop') closePop(); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('#pop').classList.contains('on')) closePop(); });
 
 async function act(m, a, btn){
   btn.disabled = true;
@@ -1542,10 +1845,10 @@ async function act(m, a, btn){
     if(a === 'accept'){ await B.update(m.id, {status:'accepted'}); help(`미션 수락. <b>${esc((m.place || '표시된 곳') + '에서')}</b> ${esc(m.title)}`); }
     if(a === 'report'){ await B.update(m.id, {status:'reported'}); help('미션 성공을 요청했어. 확인을 기다리는 중.'); }
     if(a === 'redo'){ await B.update(m.id, {status:'accepted'}); help('다시 해달라고 보냈어.'); }
-    if(a === 'confirm'){ await B.update(m.id, {status:'done'}); B.pushNow(); closeSheet(); await refresh(); passed(m, true); return; }
+    if(a === 'confirm'){ await B.update(m.id, {status:'done'}); B.pushNow(); closePop(); closeSheet(); await refresh(); passed(m, true); return; }
     if(a === 'del'){
-      if(!armDel){ armDel = true; return rerender(() => openCard(m.id, true)); }
-      await B.remove(m.id); closeSheet(); help('미션을 지웠어.');
+      if(!armDel){ armDel = true; return openCard(m.id, true); }
+      await B.remove(m.id); closePop(); help('미션을 지웠어.');
     }
     B.pushNow();
     await refresh();
@@ -1555,21 +1858,28 @@ async function act(m, a, btn){
 /* ---------- 목록 ---------- */
 let listTab = 'active';
 function openList(){
-  openId = null; listOpen = true; drawRoute();
+  listOpen = true; drawRoute();
   shopOpen = false; alertsOpen = false;
   const act = missions.filter(m => m.status !== 'done'), done = missions.filter(m => m.status === 'done');
   const list = listTab === 'active' ? act : done;
+  const newOnes = act.filter(m => m.status === 'new' && !expired(m));
   const rows = list.map(m => `<button class="row" data-id="${esc(m.id)}"><span class="ic ${stClass(m)}">${ico(m.icon)}</span><span class="t">${esc(m.title)}<small>${esc(m.place || '지도 위 위치')}${myPos ? ' · ' + fmtD(dist(myPos, [m.lat, m.lng])) : ''} · ${m.hearts}♥${leftText(m) ? ' · ' + leftText(m) : ''}</small></span><span class="pill ${stClass(m)}">${stLabel(m)}</span></button>`).join('');
   openSheet(`<h2 class="sh">${isGf() ? '보낸 미션' : '받은 미션'}<span class="tagl">GTH</span></h2>
     <div class="chips"><button class="chip ${listTab === 'active' ? 'on' : ''}" data-t="active">진행 중 ${act.length}</button><button class="chip ${listTab === 'done' ? 'on' : ''}" data-t="done">성공 ${done.length}</button></div>
+    ${!isGf() && listTab === 'active' && newOnes.length > 1 ? `<button class="btn" id="accAll">새 퀘스트 ${newOnes.length}개 모두 수락</button><div style="height:8px"></div>` : ''}
     ${rows || `<div class="empty">${listTab === 'active' ? (isGf() ? '아직 보낸 미션이 없어.\n＋ 미션 보내기로 첫 미션을 보내봐' : '받은 미션이 없어. 평화롭다…') : '아직 성공한 미션이 없어'}</div>`}`);
   $('#sheetBody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { listTab = b.dataset.t; rerender(openList); });
+  if($('#accAll')) $('#accAll').onclick = async () => {
+    $('#accAll').disabled = true; let ok = 0;
+    for(const m of newOnes){ try{ await B.update(m.id, {status:'accepted'}); ok++; }catch(e){ console.warn(e); } }
+    B.pushNow(); help(`퀘스트 <b>${ok}개</b>를 수락했어. 가장 가까운 곳부터 경로를 보여줄게.`, 4000); await refresh(); rerender(openList);
+  };
   $('#sheetBody').querySelectorAll('.row').forEach(b => b.onclick = () => {
     const m = missions.find(x => x.id === b.dataset.id);
-    view(m && m.status === 'done' ? openDoneCard : openCard, b.dataset.id);
+    (m && m.status === 'done' ? openDoneCard : openCard)(b.dataset.id);
   });
 }
-function openDoneCard(id){ const m = missions.find(x => x.id === id); if(!m) return goBack(); openId = null; listOpen = false; shopOpen = false; alertsOpen = false; openSheet(cardHtml(m)); }
+function openDoneCard(id){ const m = missions.find(x => x.id === id); if(!m) return; openId = null; armDel = false; drawRoute(); showPop(cardHtml(m)); }
 
 /* ---------- 프로필 (사진 · 닉네임 · 아이디 · 비밀번호) ---------- */
 function renderPfp(){ const b = $('#avBtn'); b.innerHTML = me && me.avatar ? `<img src="${esc(me.avatar)}" alt="">` : esc((me && me.nickname || '?')[0]); }
@@ -1587,7 +1897,7 @@ async function photoToDataUrl(file){
   } finally { URL.revokeObjectURL(url); }
 }
 function openProfile(){
-  openId = null; listOpen = false; shopOpen = false; alertsOpen = false; drawRoute();
+  listOpen = false; shopOpen = false; alertsOpen = false; drawRoute();
   const done = missions.filter(m => m.status === 'done').length;
   openSheet(`<h2 class="sh">내 프로필<span class="tagl">GTH</span></h2>
     <div class="couple">${sq(me, true)}<span class="ch">${HEART.replace('<svg ', '<svg fill="#ff3d8b" ')}</span>${sq(me.partner, true)}</div>
@@ -1596,7 +1906,7 @@ function openProfile(){
     <h3 class="subh">프로필 사진</h3>
     <div class="acts two"><label class="btn ghost" for="pfFile">사진 고르기</label><button class="btn line" id="pfDel" ${me.avatar ? '' : 'disabled'}>사진 지우기</button></div>
     <input type="file" id="pfFile" accept="image/*" hidden>
-    <p class="muted" style="margin:8px 0 0">사진을 정하면 지도에서 내 위치와 미션 카드에 사진이 떠.</p>
+    <p class="muted" style="margin:8px 0 0">사진을 정하면 위치 공유를 켰을 때 상대 지도의 하트 동그라미에 내 사진이 떠. 내 지도에서는 늘 화살표야.</p>
     <h3 class="subh">닉네임</h3>
     <div class="tf2"><label class="field" style="margin:0"><input id="pfNick" maxlength="10" value="${esc(me.nickname)}"></label><button class="btn" id="pfNickOk">저장</button></div>
     <h3 class="subh">아이디</h3>
@@ -1606,13 +1916,25 @@ function openProfile(){
     <label class="field"><input id="pfPw1" type="password" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)"></label>
     <label class="field"><input id="pfPw2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더"></label>
     <button class="btn" id="pfPwOk">비밀번호 바꾸기</button>
-    <div id="pfErr" class="err"></div>`);
+    <div id="pfErr" class="err"></div>
+    <h3 class="subh">회원 탈퇴</h3>
+    <p class="muted" style="margin:0 0 8px">탈퇴하면 내 계정, 사진, 위치, 내 장소, 주고받은 미션·상점 기록, 알림이 <b>바로 전부 삭제</b>되고 되돌릴 수 없어. ${esc(me.partner.nickname)}와의 연결도 끊겨.</p>
+    <button class="btn line" id="pfQuit">${armQuit ? '정말 탈퇴할래? 한 번 더 누르면 바로 삭제돼' : '회원 탈퇴'}</button>`);
   const err = t => { $('#pfErr').textContent = t; $('#pfErr').scrollIntoView({block:'center'}); };
   const save = async (patch, okMsg) => { try{ me = await B.updateProfile(patch) || me; renderPfp(); setMyPos(); help(okMsg); await refresh(); rerender(openProfile); }catch(e){ err(e.message || '저장하지 못했어'); } };
   $('#pfFile').onchange = async e => { const f = e.target.files[0]; if(!f) return; try{ const url = await photoToDataUrl(f); await save({avatar:url}, '프로필 사진을 바꿨어.'); }catch{ err('이 사진은 열 수 없어. 다른 사진을 골라줘'); } };
   $('#pfDel').onclick = () => save({avatar:null}, '프로필 사진을 지웠어.');
   $('#pfNickOk').onclick = () => { const v = $('#pfNick').value.trim(); if(!v) return err('닉네임을 적어줘'); save({nickname:v}, '닉네임을 바꿨어.'); };
   $('#pfIdOk').onclick = () => { const v = $('#pfId').value.trim().toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(v)) return err('아이디는 영문 소문자·숫자·_ 3~20자로 해줘'); if(v === me.username) return err('지금 아이디와 같아'); save({username:v}, `아이디를 <b>${esc(v)}</b>로 바꿨어.`); };
+  $('#pfQuit').onclick = async () => {
+    if(!armQuit){ armQuit = true; return rerender(openProfile); }
+    armQuit = false; $('#pfQuit').disabled = true;
+    const id = me.id;
+    try{ await B.deleteAccount(); }catch(e){ $('#pfQuit').disabled = false; return err(e.message || '탈퇴하지 못했어'); }
+    ['share_', 'locask_', 'push_on_', 'status_on_'].forEach(k => { try{ localStorage.removeItem(P + k + id); }catch{} });
+    try{ const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); }catch{}
+    await logout(); help('탈퇴했어. 계정과 모든 기록을 지웠어.', 5000);
+  };
   $('#pfPwOk').onclick = async () => {
     const a = $('#pfPw1').value, b = $('#pfPw2').value;
     if(a.length < 6) return err('비밀번호는 6자 이상이어야 해'); if(a !== b) return err('두 비밀번호가 달라');
@@ -1621,21 +1943,24 @@ function openProfile(){
 }
 
 /* ---------- 설정 (알림 · 위치 공유 · 지도 · 내 장소) ---------- */
-let armReset = false, armPlaceDel = null;
+let armReset = false, armPlaceDel = null, armWithdraw = false, armQuit = false;
 function openSettings(){
-  openId = null; listOpen = false; shopOpen = false; alertsOpen = false; drawRoute();
+  listOpen = false; shopOpen = false; alertsOpen = false; drawRoute();
   const mt = store.get('maptype2', 'real'), th = store.get('theme', 'auto');
   const tools = (CONFIG.BETA && CONFIG.BETA.enabled) || B === Local;
   const mine = places.filter(pl => pl.owner_id === me.id), theirs = places.filter(pl => pl.owner_id !== me.id);
-  const prow = (pl, own) => `<div class="sitem"><span class="ic pl">${ico(placeIcon(pl.kind))}</span><div class="st"><b>${esc(pl.name)}</b><small>${esc((PLACE_KINDS.find(k => k[0] === pl.kind) || PLACE_KINDS[9])[1])}${own ? '' : ' · ' + esc(me.partner.nickname)}${myPos ? ' · ' + fmtD(dist(myPos, [pl.lat, pl.lng])) : ''}</small></div>${own ? `<button class="mini red" data-pdel="${esc(pl.id)}">${armPlaceDel === pl.id ? '정말?' : '삭제'}</button>` : ''}</div>`;
+  const prow = (pl, own) => `<div class="sitem${own ? ' tap' : ''}" ${own ? `data-pedit="${esc(pl.id)}"` : ''}><span class="ic pl">${ico(placeIcon(pl.kind))}</span><div class="st"><b>${esc(pl.name)}</b><small>${pl.memo ? esc(pl.memo) + ' · ' : ''}${esc((PLACE_KINDS.find(k => k[0] === pl.kind) || PLACE_KINDS[9])[1])}${own ? '' : ' · ' + esc(me.partner.nickname)}${myPos ? ' · ' + fmtD(dist(myPos, [pl.lat, pl.lng])) : ''}</small></div>${own ? `<button class="mini red" data-pdel="${esc(pl.id)}">${armPlaceDel === pl.id ? '정말?' : '삭제'}</button>` : ''}</div>`;
   openSheet(`<h2 class="sh">설정<span class="tagl">GTH</span></h2>
     <h3 class="subh">위치 공유</h3>
-      <button class="row" id="tShare"><span class="t">연인에게 내 위치 보여주기<small>켜면 ${esc(me.partner.nickname)} 지도에 내 위치가 하트 동그라미로 떠</small></span><span class="val">${shareOn() ? '켜짐' : '꺼짐'}</span></button>
+      <button class="row" id="tConsent"><span class="t">위치정보 이용 동의<small>${hasConsent() ? (armWithdraw ? '한 번 더 누르면 동의를 철회하고 서버의 내 위치를 지워' : new Date(me.loc_consent_at).toLocaleDateString('ko-KR') + '에 동의함 · 누르면 철회') : '동의해야 연인에게 내 위치를 보여줄 수 있어'}</small></span><span class="val">${hasConsent() ? '동의함' : '안 함'}</span></button>
+      <button class="row" id="tShare"><span class="t">${esc(me.partner.nickname)}에게 내 위치 보여주기<small>켜면 ${esc(me.partner.nickname)} 지도에 내 위치가 하트 동그라미로 떠. 끄면 ${esc(me.partner.nickname)}은(는) 내 위치를 볼 수 없어</small></span><span class="val">${shareOn() ? '켜짐' : '꺼짐'}</span></button>
     <h3 class="subh">내 장소</h3>
       ${mine.map(pl => prow(pl, true)).join('')}${theirs.map(pl => prow(pl, false)).join('')}
       ${places.length ? '' : '<p class="muted" style="margin:0 0 8px">집, 학교 같은 곳을 핀으로 찍어두면 지도에 아이콘으로 늘 떠 있어.</p>'}
       <button class="btn ghost" id="tPlaceAdd">＋ 장소 추가</button>
     <h3 class="subh">알림</h3>
+      <button class="row" id="tAlerts"><span class="t">알림 기록<small>미션·상점 소식을 모아서 볼 수 있어</small></span><span class="val">${notes.filter(x => !x.read).length ? '새 알림 ' + notes.filter(x => !x.read).length : '보기'}</span></button>
+      <button class="row" id="tPushCheck"><span class="t">알림 테스트<small>폰 알림이 안 오면 눌러봐. 어디가 문제인지 하나씩 확인해줘</small></span><span class="val">확인</span></button>
       <button class="row" id="tPush"><span class="t">폰 알림<small>${esc(pushState().hint)}</small></span><span class="val">${pushState().label}</span></button>
       <button class="row" id="tStatus"><span class="t">알림창에 진행 중 미션 표시<small>폰 상단 알림창에 미션 현황과 하트를 띄워둬${isIOS ? ' · 아이폰은 바뀔 때마다 새 알림으로 쌓여' : ''}</small></span><span class="val">${statusOn() ? '켜짐' : '꺼짐'}</span></button>
     <h3 class="subh">지도</h3>
@@ -1647,9 +1972,13 @@ function openSettings(){
       ${B === Local ? `<button class="row" id="tReset"><span class="t">${armReset ? '한 번 더 누르면 전부 지워져' : '데모 데이터 전부 지우기'}<small>이 기기에 저장된 계정·미션 초기화</small></span></button>` : ''}` : ''}
     <div class="acts" style="margin-top:18px"><button class="btn ghost" id="outBtn">로그아웃</button></div>`);
   $('#outBtn').onclick = logout;
-  $('#tShare').onclick = async () => { await setSharing(!shareOn()); rerender(openSettings); };
+  $('#tAlerts').onclick = () => view(openAlerts);
+  $('#tPushCheck').onclick = () => view(openPushCheck);
+  $('#tShare').onclick = async () => { if(!hasConsent()) return showConsent(); await setSharing(!shareOn()); rerender(openSettings); };
+  $('#tConsent').onclick = async () => { if(!hasConsent()) return showConsent(); if(!armWithdraw){ armWithdraw = true; return rerender(openSettings); } armWithdraw = false; await withdrawConsent(); rerender(openSettings); };
   $('#tPlaceAdd').onclick = () => startPick('place');
-  $('#sheetBody').querySelectorAll('[data-pdel]').forEach(b => b.onclick = async () => { const id = b.dataset.pdel; if(armPlaceDel !== id){ armPlaceDel = id; return rerender(openSettings); } armPlaceDel = null; try{ await B.removePlace(id); await refresh(); rerender(openSettings); }catch(e){ help(esc(e.message)); } });
+  $('#sheetBody').querySelectorAll('[data-pedit]').forEach(r => r.onclick = e => { if(e.target.closest('[data-pdel]')) return; const pl = places.find(x => x.id === r.dataset.pedit); if(pl) view(openPlaceForm, pl.lat, pl.lng, pl.id); });
+  $('#sheetBody').querySelectorAll('[data-pdel]').forEach(b => b.onclick = async e => { e.stopPropagation(); const id = b.dataset.pdel; if(armPlaceDel !== id){ armPlaceDel = id; return rerender(openSettings); } armPlaceDel = null; try{ await B.removePlace(id); await refresh(); rerender(openSettings); }catch(e){ help(esc(e.message)); } });
   $('#tStatus').onclick = async () => { await toggleStatus(); rerender(openSettings); };
   $('#tPush').onclick = async () => { try{ const r = await enablePush(); store.set('push_on_' + me.id, true); help(r === 'push' ? '<b>폰 알림</b>이 켜졌어.' : '알림이 켜졌어 (앱이 열려 있을 때).'); }catch(e){ help(esc(e.message || '알림을 켜지 못했어'), 7000); } rerender(openSettings); };
   $('#tTheme').querySelectorAll('.chip').forEach(b => b.onclick = () => { store.set('theme', b.dataset.th); tickClock(); rerender(openSettings); });
@@ -1663,37 +1992,69 @@ function openSettings(){
     location.reload();
   };
 }
-function openPlaceForm(lat, lng){
-  openId = null; listOpen = false; shopOpen = false; alertsOpen = false;
-  let kind = 'home';
-  openSheet(`<h2 class="sh">장소 추가<span class="tagl">GTH</span></h2>
+function openPlaceForm(lat, lng, editId){
+  listOpen = false; shopOpen = false; alertsOpen = false;
+  const ed = editId ? places.find(x => x.id === editId) : null;
+  let kind = ed ? ed.kind : 'home';
+  openSheet(`<h2 class="sh">${ed ? '장소 고치기' : '장소 추가'}<span class="tagl">GTH</span></h2>
     <div class="field"><span>종류</span></div>
     <div class="chips" id="plKind">${PLACE_KINDS.map(([k, name, icon]) => `<button class="chip ${k === kind ? 'on' : ''}" data-k="${k}">${ico(icon)} ${name}</button>`).join('')}</div>
-    <label class="field"><span>이름</span><input id="plName" maxlength="20" value="집" placeholder="예: 우리 집, 태전고"></label>
+    <label class="field"><span>이름</span><input id="plName" maxlength="20" value="${esc(ed ? ed.name : '집')}" placeholder="예: 우리 집, 태전고"></label>
+    <label class="field"><span>메모 (짧게)</span><input id="plMemo" maxlength="40" value="${esc(ed && ed.memo || '')}" placeholder="예: 후문으로 와줘, 3층 끝 반"></label>
+    <p class="muted" style="margin:-4px 0 10px">지도에서 이 장소를 누르면 메모가 팝업으로 떠. ${ed ? '' : '연인도 볼 수 있어.'}</p>
     <div id="plErr" class="err"></div>
-    <div class="acts two"><button class="btn ghost" id="plBack">위치 다시</button><button class="btn" id="plSave">장소 저장</button></div>`);
-  let auto = true;
+    <div class="acts two"><button class="btn ghost" id="plBack">${ed ? '취소' : '위치 다시'}</button><button class="btn" id="plSave">${ed ? '저장' : '장소 저장'}</button></div>`);
+  let auto = !ed;
   $('#plName').oninput = () => auto = false;
   $('#plKind').querySelectorAll('.chip').forEach(b => b.onclick = () => { kind = b.dataset.k; $('#plKind').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); if(auto) $('#plName').value = PLACE_KINDS.find(x => x[0] === kind)[1]; });
-  $('#plBack').onclick = () => { closeSheet(); startPick('place'); map.setView([lat, lng]); };
+  $('#plBack').onclick = () => { if(ed) return goBack(); closeSheet(); startPick('place'); map.setView([lat, lng]); };
   $('#plSave').onclick = async () => {
-    const name = $('#plName').value.trim(); if(!name) return $('#plErr').textContent = '이름을 적어줘';
+    const name = $('#plName').value.trim(), memo = $('#plMemo').value.trim(); if(!name) return $('#plErr').textContent = '이름을 적어줘';
     $('#plSave').disabled = true;
-    try{ await B.addPlace({kind, name, lat, lng}); await refresh(); help(`<b>${esc(name)}</b>을(를) 내 장소에 저장했어.`); navStack = []; curView = {fn:openSettings, args:[]}; openSettings(); }
-    catch(e){ $('#plErr').textContent = '저장하지 못했어: ' + (e.message || ''); $('#plSave').disabled = false; }
+    try{
+      if(ed) await B.updatePlace(ed.id, {kind, name, memo:memo || null}); else await B.addPlace({kind, name, lat, lng, memo:memo || null});
+      await refresh(); help(ed ? `<b>${esc(name)}</b> 정보를 고쳤어.` : `<b>${esc(name)}</b>을(를) 내 장소에 저장했어.`); navStack = []; curView = {fn:openSettings, args:[]}; openSettings();
+    }catch(e){ $('#plErr').textContent = '저장하지 못했어: ' + (e.message || ''); $('#plSave').disabled = false; }
   };
 }
-function openPlace(id){
-  const pl = places.find(x => x.id === id); if(!pl) return goBack();
-  openId = null; listOpen = false; shopOpen = false; alertsOpen = false;
-  const own = pl.owner_id === me.id, kindName = (PLACE_KINDS.find(k => k[0] === pl.kind) || PLACE_KINDS[9])[1];
-  openSheet(`<h2 class="sh">${esc(pl.name)}<span class="tagl">GTH</span></h2>
-    <div class="sitem"><span class="ic pl">${ico(placeIcon(pl.kind))}</span><div class="st"><b>${esc(kindName)}</b><small>${own ? '내가 저장한 장소' : esc(me.partner.nickname) + '가 저장한 장소'}${myPos ? ' · ' + fmtD(dist(myPos, [pl.lat, pl.lng])) : ''}</small></div></div>
-    <div class="acts two"><a class="btn ghost" href="https://map.kakao.com/link/to/${encodeURIComponent(pl.name.replace(/,/g, ' '))},${pl.lat},${pl.lng}" target="_blank" rel="noopener">길찾기</a>${isGf() ? '<button class="btn" id="plMission">여기로 미션 보내기</button>' : ''}</div>`);
-  if(isGf()) $('#plMission').onclick = () => view(openForm, pl.lat, pl.lng);
+/* 지도에서 장소·연인을 누르면: 경로 + 팝업 */
+function selTarget(){
+  if(!sel) return null;
+  if(sel.type === 'place'){ const pl = places.find(x => x.id === sel.id); return pl ? {id:'pl:' + pl.id, lat:pl.lat, lng:pl.lng, pl} : null; }
+  return partnerLoc ? {id:'ptn', lat:partnerLoc.lat, lng:partnerLoc.lng} : null;
 }
-$('#avBtn').onclick = () => view(openProfile);
-$('#setBtn').onclick = () => { armReset = false; armPlaceDel = null; view(openSettings); };
+function focusOn(lat, lng){ const pt = map.project([lat, lng]).add([0, map.getSize().y * .22]); map.panTo(map.unproject(pt), {duration:.45}); }
+function openPlacePop(id){ openId = null; sel = {type:'place', id}; armDel = false; const t = selTarget(); if(!t) return closePop(); focusOn(t.lat, t.lng); drawRoute(); renderSelPop(); }
+function openPartnerPop(){ openId = null; sel = {type:'partner'}; const t = selTarget(); if(!t) return closePop(); focusOn(t.lat, t.lng); drawRoute(); renderSelPop(); }
+const kakaoTo = (name, lat, lng) => `<a class="btn ghost" href="https://map.kakao.com/link/to/${encodeURIComponent(String(name).replace(/,/g, ' '))},${lat},${lng}" target="_blank" rel="noopener">길찾기</a>`;
+function renderSelPop(){
+  const t = selTarget(); if(!t) return closePop();
+  const d = myPos ? `<span class="dist">${walkText(t)}</span>` : '';
+  if(sel.type === 'place'){
+    const pl = t.pl, own = pl.owner_id === me.id, kindName = (PLACE_KINDS.find(k => k[0] === pl.kind) || PLACE_KINDS[9])[1];
+    showPop(`<div class="qcard">
+      <div class="qtag place">${own ? '내 장소' : esc(me.partner.nickname) + '의 장소'}</div>
+      <div class="qhead"><span class="qj pl">${ico(placeIcon(pl.kind))}</span><span class="qtitle">${esc(pl.name)}</span></div>
+      ${pl.memo ? `<div class="qnote memo">${esc(pl.memo)}</div>` : `<div class="qnote dim">${own ? '메모가 없어. 설정 → 내 장소에서 적을 수 있어' : '메모 없음'}</div>`}
+      <div class="qfoot"><span class="qplace">${esc(kindName)}${d}</span></div>
+    </div>
+    <div class="acts two">${kakaoTo(pl.name, pl.lat, pl.lng)}${isGf() ? '<button class="btn" id="plMission">여기로 미션 보내기</button>' : own ? '<button class="btn" id="plEdit">메모 고치기</button>' : ''}</div>`);
+    if($('#plMission')) $('#plMission').onclick = () => { closePop(); view(openForm, pl.lat, pl.lng); };
+    if($('#plEdit')) $('#plEdit').onclick = () => { closePop(); view(openPlaceForm, pl.lat, pl.lng, pl.id); };
+    if(!isGf() && !own) $('#popBody .acts').classList.remove('two');
+  } else {
+    const p = me.partner, l = partnerLoc;
+    showPop(`<div class="qcard">
+      <div class="qtag ptn">연인 위치</div>
+      <div class="qhead"><span class="qj">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(p.nickname[0])}</span><span class="qtitle">${esc(p.nickname)}</span></div>
+      <div class="qreward"><em>${HEART.replace('<svg ', '<svg fill="#ff3d8b" style="width:14px;height:14px;vertical-align:-2px" ')}</em> ${esc(ago(l.updated_at))} 위치</div>
+      <div class="qfoot"><span class="qplace">${esc(iGa(p.nickname))} 있는 곳${d}</span></div>
+    </div>
+    <div class="acts">${kakaoTo(p.nickname, l.lat, l.lng)}</div>`);
+  }
+}
+$('#avBtn').onclick = () => { armQuit = false; view(openProfile); };
+$('#setBtn').onclick = () => { armReset = false; armPlaceDel = null; armWithdraw = false; view(openSettings); };
 $('#vtag').onclick = () => view(openSettings);
 
 /* ---------- 미션 만들기: 위치 찍기 ---------- */
@@ -1701,7 +2062,7 @@ const PICK_HIDE = ['#topbar','#rail','#hints','#obj','#help','#vtag'];
 let pickFor = 'mission';
 function startPick(kind){
   pickFor = kind === 'place' ? 'place' : 'mission';
-  closeSheet();
+  closePop(); closeSheet();
   PICK_HIDE.forEach(s => $(s).classList.add('hidden'));
   $('#pinBlip').innerHTML = pickFor === 'place' ? pinHtml('🏠', 'place') : pinHtml('💗', 'new');
   $('#pick .hint').innerHTML = pickFor === 'place' ? '지도를 움직여서 <b>내 장소</b>에 핀을 맞춰줘' : '지도를 움직여서 <b>미션 장소</b>에 핀을 맞춰줘';
@@ -1734,7 +2095,7 @@ async function placeName(lat, lng){
 
 /* ---------- 미션 만들기: 내용 ---------- */
 function openForm(lat, lng){
-  openId = null; listOpen = false; shopOpen = false; alertsOpen = false;
+  listOpen = false; shopOpen = false; alertsOpen = false;
   let icon = ICONS[0], hearts = 1, limit = false;
   openSheet(`<h2 class="sh">새 미션<span class="tagl">GTH</span></h2>
     <div class="field"><span>아이콘</span></div>
@@ -1768,50 +2129,81 @@ function openForm(lat, lng){
 
 /* ---------- 하트 상점 ---------- */
 let shopOpen = false, armBuy = null, armItemDel = null, shopIcon = SHOP_ICONS[0];
-function openShop(){
-  openId = null; listOpen = false; alertsOpen = false; shopOpen = true; drawRoute();
+const PROD_COL = ['#ff3d8b','#ffc94a','#3ec6ff','#8f7bff','#35d08f','#ff8a4c','#ff6fd8','#5b8cff'];
+const prodCol = (it) => PROD_COL[[...String(it.id)].reduce((a, c) => a + c.charCodeAt(0), 0) % PROD_COL.length];
+function openStore(){
+  closePop(); armBuy = null; armItemDel = null; stModal = null;
+  storeOpen = true; $('#app').classList.add('instore'); $('#store').classList.add('on'); $('#stModal').classList.remove('on');
+  renderStore(); $('#stBody').scrollTop = 0; syncTabs();
+}
+function closeStore(){ if(!storeOpen) return; storeOpen = false; stModal = null; $('#app').classList.remove('instore'); $('#store').classList.remove('on'); $('#stModal').classList.remove('on'); syncTabs(); }
+$('#stBack').onclick = () => { closeStore(); syncTabs(); };
+$('#stX').onclick = () => closeStModal();
+$('#stModal').onclick = e => { if(e.target.id === 'stModal') closeStModal(); };
+function closeStModal(){ stModal = null; armBuy = null; armItemDel = null; $('#stModal').classList.remove('on'); }
+function prodHtml(it, extra = ''){
+  return `<button class="prod ${extra}" data-it="${esc(it.id)}" style="--c:${prodCol(it)}"><span class="bx">${ico(it.icon)}</span><span class="tg">${it.price}<em>♥</em></span><span class="nm">${esc(it.title)}</span></button>`;
+}
+function renderStore(){
+  if(!storeOpen || !me || !me.partner) return;
   const bal = hearts(), p = me.partner.nickname;
-  if(!isGf()){
-    const list = items.filter(i => i.active).map(i => {
-      const no = bal < i.price, arm = armBuy === i.id;
-      return `<div class="sitem"><span class="ic">${ico(i.icon)}</span><div class="st"><b>${esc(i.title)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</div><button class="sbuy ${arm ? 'arm' : ''}" data-buy="${esc(i.id)}" ${no ? 'disabled' : ''}>${arm ? '한 번 더 누르면 구매' : `<em>♥</em>${i.price}`}</button></div>`;
-    }).join('');
-    const mine = purchases.map(x => `<div class="row"><span class="ic accepted">${ico(x.icon)}</span><span class="t">${esc(x.title)}<small>${x.price}♥ · ${ago(x.created_at)}</small></span><span class="pill ${x.status === 'given' ? 'done' : 'accepted'}">${x.status === 'given' ? '받음' : '전달 대기'}</span></div>`).join('');
-    openSheet(`<h2 class="sh">하트 상점<span class="tagl">GTH</span></h2>
-      <div class="wallet"><span>보유 하트</span><b>${bal}<em>♥</em></b></div>
-      ${list || `<div class="empty">아직 상점에 아이템이 없어.\n${esc(p)}에게 올려달라고 해봐</div>`}
-      <h3 class="subh">내 아이템</h3>${mine || '<div class="empty">아직 산 아이템이 없어</div>'}`);
-    $('#sheetBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
-      const id = b.dataset.buy, it = items.find(i => i.id === id);
-      if(armBuy !== id){ armBuy = id; return rerender(openShop); }
-      armBuy = null; b.disabled = true;
-      try{ await B.buy(id); B.pushNow(); await refresh(); celebrate('구매 완료', `<em>♥</em> -${it.price}`, `${it.title} · ${p}에게 알림을 보냈어`, 18); }
-      catch(e){ help(esc(e.message || '구매하지 못했어'), 4500); rerender(openShop); }
-    });
-  } else {
-    const list = items.map(i => `<div class="sitem ${i.active ? '' : 'off'}"><span class="ic">${ico(i.icon)}</span><div class="st"><b>${esc(i.title)}</b><small>${i.price}♥${i.note ? ' · ' + esc(i.note) : ''}${i.active ? '' : ' · 숨김'}</small></div><div class="sbtns"><button class="mini" data-hide="${esc(i.id)}">${i.active ? '숨기기' : '보이기'}</button><button class="mini red" data-idel="${esc(i.id)}">${armItemDel === i.id ? '정말?' : '삭제'}</button></div></div>`).join('');
-    const sold = purchases.map(x => `<div class="row"><span class="ic accepted">${ico(x.icon)}</span><span class="t">${esc(x.title)}<small>${esc(p)} · ${x.price}♥ · ${ago(x.created_at)}</small></span>${x.status === 'given' ? '<span class="pill done">전달 완료</span>' : `<button class="mini" data-give="${esc(x.id)}">전달 완료</button>`}</div>`).join('');
-    openSheet(`<h2 class="sh">상점 관리<span class="tagl">GTH</span></h2>
-      <div class="wallet"><span>${esc(p)} 보유 하트</span><b>${bal}<em>♥</em></b></div>
-      <h3 class="subh">아이템 올리기</h3>
+  $('#stWal').innerHTML = `${bal}<em>♥</em>`;
+  const shown = isGf() ? items : items.filter(i => i.active);
+  const cells = shown.map(i => prodHtml(i, (!i.active ? 'off ' : '') + (!isGf() && bal < i.price ? 'poor' : '')));
+  if(isGf()) cells.push(`<button class="prod add" id="stAdd"><span class="bx"><b>+</b></span><span class="tg">0</span><span class="nm">진열하기</span></button>`);
+  const rows = []; for(let i = 0; i < Math.max(cells.length, 6); i += 3) rows.push(cells.slice(i, i + 3));
+  const shelves = rows.map(r => `<div class="shelf">${r.join('')}</div>`).join('');
+  const line = (x, right) => `<div class="rline"><span class="ri">${ico(x.icon)}</span><span class="rt">${esc(x.title)}<small>${isGf() ? esc(p) + ' · ' : ''}${ago(x.created_at)}</small></span><span class="rp">${x.price}<em>♥</em></span>${right}</div>`;
+  const rec = isGf()
+    ? purchases.map(x => line(x, x.status === 'given' ? '<span class="stamp ok">전달 완료</span>' : `<button class="mini" data-give="${esc(x.id)}">전달 완료</button>`)).join('')
+    : purchases.map(x => line(x, x.status === 'given' ? '<span class="stamp ok">받음</span>' : '<span class="stamp">전달 대기</span>')).join('');
+  $('#stBody').innerHTML = `
+    <div class="stIntro">${isGf() ? `진열대에 올린 아이템을 <b>${esc(p)}</b>가 하트로 사. 눌러서 숨기거나 뺄 수 있어` : `<b>${esc(p)}</b>가 진열해둔 아이템이야. 눌러서 하트로 사봐`}</div>
+    <div class="cab">${shelves}</div>
+    ${!isGf() && !items.some(i => i.active) ? `<div class="stIntro" style="margin-top:12px">아직 진열대가 비어 있어. ${esc(p)}에게 올려달라고 해봐</div>` : ''}
+    <div class="counter"><h4>${isGf() ? '주문서' : '내 영수증'}<small>${isGf() ? esc(p) + ' 보유 ' + bal + '♥' : '산 아이템 ' + purchases.length + '개'}</small></h4>
+      <div class="rcpt">${rec || `<div class="rempty">${isGf() ? '아직 들어온 주문이 없어' : '아직 산 아이템이 없어'}</div>`}</div></div>`;
+  $('#stBody').querySelectorAll('[data-it]').forEach(b => b.onclick = () => { stModal = {type:'item', id:b.dataset.it}; armBuy = null; armItemDel = null; renderStModal(); });
+  if($('#stAdd')) $('#stAdd').onclick = () => { stModal = {type:'add'}; renderStModal(); };
+  $('#stBody').querySelectorAll('[data-give]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await B.give(b.dataset.give); B.pushNow(); help('전달 완료로 바꿨어.'); await refresh(); }catch(e){ help(esc(e.message)); b.disabled = false; } });
+  if(stModal && stModal.type === 'item') renderStModal();
+}
+function renderStModal(){
+  if(!stModal) return;
+  const body = $('#stModalBody'), bal = hearts(), p = me.partner.nickname;
+  $('#stModal').classList.add('on');
+  if(stModal.type === 'add'){
+    body.innerHTML = `<h3 class="ft">진열대에 올리기</h3>
       <div class="chips" id="sIcon">${SHOP_ICONS.map(i => `<button class="chip ichip ${i === shopIcon ? 'on' : ''}" data-i="${i}" aria-label="아이템 아이콘">${ico(i)}</button>`).join('')}</div>
       <div class="tf2"><label class="field"><span>아이템 이름</span><input id="sTitle" maxlength="30" placeholder="예: 소원권"></label><label class="field"><span>가격 (하트)</span><input id="sPrice" type="number" inputmode="numeric" min="1" max="999" placeholder="5"></label></div>
       <label class="field"><span>설명 (선택)</span><input id="sNote" maxlength="60" placeholder="예: 원하는 데이트 코스 정하기"></label>
-      <div id="sErr" class="err"></div><button class="btn" id="sAdd">상점에 올리기</button>
-      <h3 class="subh">구매 내역</h3>${sold || '<div class="empty">아직 구매한 아이템이 없어</div>'}
-      <h3 class="subh">올린 아이템</h3>${list || '<div class="empty">아직 올린 아이템이 없어</div>'}`);
+      <div id="sErr" class="err"></div><button class="btn" id="sAdd">진열하기</button>`;
     $('#sIcon').querySelectorAll('.chip').forEach(b => b.onclick = () => { shopIcon = b.dataset.i; $('#sIcon').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
     $('#sAdd').onclick = async () => {
       const title = $('#sTitle').value.trim(), price = Math.round(+$('#sPrice').value);
       if(!title) return $('#sErr').textContent = '아이템 이름을 적어줘';
       if(!(price >= 1 && price <= 999)) return $('#sErr').textContent = '가격은 1~999 하트로 정해줘';
       $('#sAdd').disabled = true;
-      try{ await B.addItem({title, price, icon:shopIcon, note:$('#sNote').value.trim()}); B.pushNow(); help(`<b>${esc(title)}</b>을(를) 상점에 올렸어.`); document.activeElement && document.activeElement.blur(); await refresh(); rerender(openShop); }
+      try{ await B.addItem({title, price, icon:shopIcon, note:$('#sNote').value.trim()}); B.pushNow(); help(`<b>${esc(title)}</b>을(를) 진열대에 올렸어.`); document.activeElement && document.activeElement.blur(); closeStModal(); await refresh(); }
       catch(e){ $('#sErr').textContent = '올리지 못했어: ' + (e.message || ''); $('#sAdd').disabled = false; }
     };
-    $('#sheetBody').querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => { const it = items.find(i => i.id === b.dataset.hide); try{ await B.updateItem(it.id, {active:!it.active}); await refresh(); rerender(openShop); }catch(e){ help(esc(e.message)); } });
-    $('#sheetBody').querySelectorAll('[data-idel]').forEach(b => b.onclick = async () => { const id = b.dataset.idel; if(armItemDel !== id){ armItemDel = id; return rerender(openShop); } armItemDel = null; try{ await B.removeItem(id); await refresh(); rerender(openShop); }catch(e){ help(esc(e.message)); } });
-    $('#sheetBody').querySelectorAll('[data-give]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await B.give(b.dataset.give); B.pushNow(); help('전달 완료로 바꿨어.'); await refresh(); rerender(openShop); }catch(e){ help(esc(e.message)); } });
+    return;
+  }
+  const it = items.find(i => i.id === stModal.id); if(!it) return closeStModal();
+  const show = `<div class="stShow">${prodHtml(it)}<h3>${esc(it.title)}</h3>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="big">${it.price}<em>♥</em></div></div>`;
+  if(!isGf()){
+    const short = it.price - bal;
+    body.innerHTML = show + `<div class="acts">${short > 0 ? `<div class="wait">하트 ${short}개가 더 필요해</div>` : `<button class="btn" id="stBuy">${armBuy === it.id ? '한 번 더 누르면 구매' : `${it.price}♥로 사기`}</button>`}</div>`;
+    if($('#stBuy')) $('#stBuy').onclick = async () => {
+      if(armBuy !== it.id){ armBuy = it.id; return renderStModal(); }
+      armBuy = null; $('#stBuy').disabled = true;
+      try{ await B.buy(it.id); B.pushNow(); closeStModal(); await refresh(); celebrate('구매 완료', `<em>♥</em> -${it.price}`, `${it.title} · ${p}에게 알림을 보냈어`, 18); }
+      catch(e){ help(esc(e.message || '구매하지 못했어'), 4500); renderStModal(); }
+    };
+  } else {
+    body.innerHTML = show + `<div class="acts two"><button class="btn ghost" id="stHide">${it.active ? '숨기기' : '다시 진열'}</button><button class="btn line" id="stDel">${armItemDel === it.id ? '한 번 더 누르면 삭제' : '삭제'}</button></div>`;
+    $('#stHide').onclick = async () => { try{ await B.updateItem(it.id, {active:!it.active}); await refresh(); }catch(e){ help(esc(e.message)); } };
+    $('#stDel').onclick = async () => { if(armItemDel !== it.id){ armItemDel = it.id; return renderStModal(); } armItemDel = null; try{ await B.removeItem(it.id); closeStModal(); await refresh(); }catch(e){ help(esc(e.message)); } };
   }
 }
 
@@ -1837,6 +2229,63 @@ async function enablePush(){
   if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(CONFIG.VAPID_PUBLIC_KEY)});
   await B.savePush(sub.toJSON());
   return 'push';
+}
+/* 알림 테스트: 폰 알림이 안 올 때 어디서 막혔는지 하나씩 확인 */
+let pushCheck = null;
+function openPushCheck(){
+  listOpen = false; shopOpen = false; alertsOpen = false;
+  const rows = (pushCheck || []).map(r => `<div class="ck ${r.ok === true ? 'ok' : r.ok === false ? 'no' : 'mid'}"><b>${r.ok === true ? '✓' : r.ok === false ? '✕' : '…'}</b><div><span>${esc(r.t)}</span>${r.d ? `<small>${r.d}</small>` : ''}</div></div>`).join('');
+  openSheet(`<h2 class="sh">알림 테스트<span class="tagl">GTH</span></h2>
+    <p class="muted" style="margin:0 0 10px">${esc(me.partner.nickname)} 폰에서도 이 화면을 한 번 열어서 확인해줘. 알림은 <b>받는 폰</b>이 켜져 있어야 와.</p>
+    ${rows || '<div class="empty">아래 버튼을 누르면 확인을 시작해</div>'}
+    <div class="acts"><button class="btn" id="ckRun">${pushCheck ? '다시 확인하기' : '확인 시작'}</button></div>`);
+  $('#ckRun').onclick = runPushCheck;   // 버튼을 누른 순간 권한을 물어봐야 아이폰에서 창이 떠
+}
+async function runPushCheck(){
+  const R = pushCheck = [];
+  const add = (t, ok, d) => { R.push({t, ok, d}); rerender(openPushCheck); };
+  const ios = isIOS;
+  if(!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)){
+    add('이 브라우저에서 폰 알림 사용', false, ios ? (standalone() ? 'iOS 16.4 이상이어야 해. 설정 → 일반 → 소프트웨어 업데이트를 확인해줘' : '아이폰은 Safari 공유 버튼 → <b>홈 화면에 추가</b>한 다음, 홈 화면의 GTH 아이콘으로 열어야 알림을 받을 수 있어') : '크롬이나 삼성 인터넷으로 열어줘');
+    return;
+  }
+  if(ios && !standalone()) add('홈 화면 앱으로 열기', false, 'Safari에서 연 상태야. 공유 버튼 → <b>홈 화면에 추가</b> → 홈 화면의 GTH로 다시 열어서 알림을 켜줘');
+  else add('이 브라우저에서 폰 알림 사용', true);
+  if(B !== Remote || !CONFIG.VAPID_PUBLIC_KEY){ add('실제 서버 연결', false, '데모 모드라 진짜 폰 알림은 안 가. index.html의 SUPABASE 설정과 VAPID_PUBLIC_KEY를 확인해줘'); return; }
+  let perm = Notification.permission;
+  if(perm === 'default'){ try{ perm = await Notification.requestPermission(); }catch{} }
+  if(perm !== 'granted'){ add('알림 권한', false, perm === 'denied' ? (ios ? '아이폰 설정 → 알림 → GTH → 알림 허용을 켜줘' : '브라우저 사이트 설정에서 이 사이트의 알림을 <b>허용</b>으로 바꿔줘') : '허용을 눌러줘'); return; }
+  add('알림 권한', true);
+  let sub;
+  try{
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    sub = await reg.pushManager.getSubscription();
+    if(sub && sub.options && sub.options.applicationServerKey){
+      const cur = new Uint8Array(sub.options.applicationServerKey), want = b64uToU8(CONFIG.VAPID_PUBLIC_KEY);
+      if(cur.length !== want.length || cur.some((x, i) => x !== want[i])){ await sub.unsubscribe(); sub = null; }
+    }
+    if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(CONFIG.VAPID_PUBLIC_KEY)});
+    await B.savePush(sub.toJSON()); store.set('push_on_' + me.id, true);
+    add('이 폰을 알림 받는 기기로 등록', true);
+  }catch(e){ add('이 폰을 알림 받는 기기로 등록', false, esc(e.message || String(e)) + (/save_push|function|schema/i.test(e.message || '') ? ' · Supabase에서 setup.sql을 다시 실행해줘' : '')); return; }
+  const fnErr = e => e.status === 404 || /not found|FunctionsFetchError|Failed to send|fetch/i.test((e.kind || '') + e.message)
+    ? '<b>send-push</b> Edge Function이 배포 안 됐거나 이름이 달라. README 4번대로 배포해줘'
+    : /VAPID/.test(e.message) ? 'Edge Function의 Secrets(VAPID_PUBLIC_KEY, VAPID_PRIVATE_JWK)를 넣어줘'
+    : e.status === 401 ? '로그인이 풀렸어. 로그아웃 후 다시 로그인해줘' : esc(e.message);
+  try{
+    const r = await B.testPush('self');
+    if(r.subs === undefined){ add('Edge Function', false, 'send-push 함수가 예전 버전이야. 새 <b>supabase/functions/send-push/index.ts</b>로 다시 배포해줘'); return; }
+    add('Edge Function 연결', true);
+    const okN = (r.results || []).filter(x => typeof x === 'number' && x >= 200 && x < 300).length;
+    add('내 폰으로 테스트 알림 보내기', okN > 0, okN ? '몇 초 안에 "GTH 테스트 알림"이 와야 해. 안 오면 폰의 방해금지/집중 모드와 GTH 알림 설정(배너·소리)을 확인해줘'
+      : `보내기 실패 (${esc((r.results || []).join(', ') || '등록된 기기 없음')}). 403이면 VAPID 키가 index.html과 Secrets에서 서로 달라`);
+  }catch(e){ add('Edge Function 연결', false, fnErr(e)); return; }
+  try{
+    const r = await B.testPush('partner');
+    const okN = (r.results || []).filter(x => typeof x === 'number' && x >= 200 && x < 300).length;
+    add(`${me.partner.nickname} 폰으로 테스트 알림`, r.subs > 0 && okN > 0,
+      !r.subs ? `${esc(me.partner.nickname)} 폰이 알림 받는 기기로 등록 안 돼 있어. ${esc(me.partner.nickname)} 폰에서 설정 → 알림 테스트를 한 번 눌러줘` : okN ? `${esc(me.partner.nickname)} 폰에 테스트 알림을 보냈어` : `보내기 실패 (${esc(r.results.join(', '))})`);
+  }catch(e){ add(`${me.partner.nickname} 폰으로 테스트 알림`, false, fnErr(e)); }
 }
 async function resyncPush(){   // 이미 허용한 기기면 로그인할 때 구독 정보를 다시 저장 (주소가 바뀌어도 알림이 계속 오게)
   try{
@@ -1886,21 +2335,15 @@ async function toggleStatus(){
 }
 
 async function openAlerts(silent){
-  openId = null; listOpen = false; shopOpen = false; alertsOpen = true; drawRoute();
+  listOpen = false; shopOpen = false; alertsOpen = true; drawRoute();
   const ps = pushState();
   const rows = notes.map(n => `<button class="row note ${n.read ? '' : 'unread'}" data-k="${esc(n.kind)}" data-ref="${esc(n.ref_id || '')}"><span class="ic k-${esc(n.kind)}">${ico(NOTE_ICON[n.kind] || '💗')}</span><span class="t">${esc(n.title)}<small>${esc(n.body || '')} · ${ago(n.created_at)}</small></span></button>`).join('');
-  openSheet(`<h2 class="sh">알림<span class="tagl">GTH</span></h2>
-    <button class="row pushrow" id="pushBtn"><span class="t">폰 알림<small>${esc(ps.hint)}</small></span><span class="val">${ps.label}</span></button>
+  openSheet(`<h2 class="sh">알림 기록<span class="tagl">GTH</span></h2>
     ${rows || '<div class="empty">아직 알림이 없어</div>'}`);
-  $('#pushBtn').onclick = async () => {
-    try{ const r = await enablePush(); store.set('push_on_' + me.id, true); help(r === 'push' ? '<b>폰 알림</b>이 켜졌어.' : '알림이 켜졌어 (앱이 열려 있을 때).'); }
-    catch(e){ help(esc(e.message || '알림을 켜지 못했어'), 7000); }
-    rerender(() => openAlerts(true));
-  };
   $('#sheetBody').querySelectorAll('.note').forEach(b => b.onclick = () => {
     const k = b.dataset.k, ref = b.dataset.ref;
-    if(['shop_new','bought','given'].includes(k)) return view(openShop);
-    if(missions.some(m => m.id === ref)) return view(missions.find(m => m.id === ref).status === 'done' ? openDoneCard : openCard, ref);
+    if(['shop_new','bought','given'].includes(k)){ closeSheet(); return openStore(); }
+    if(missions.some(m => m.id === ref)) return (missions.find(m => m.id === ref).status === 'done' ? openDoneCard : openCard)(ref);
     help('지워진 미션이야.');
   });
   if(!silent && notes.some(n => !n.read)){ notes.forEach(n => n.read = true); renderBell(); try{ await B.markRead(); }catch{} }
@@ -1911,7 +2354,7 @@ let helpT, toastT, passT;
 function help(html, ms){ const h = $('#help'); h.innerHTML = html; h.classList.add('on'); clearTimeout(helpT); helpT = setTimeout(() => h.classList.remove('on'), ms || 3200); }
 function toastCard(m, tag){
   const t = $('#toast'); t.innerHTML = cardHtml(m, tag); t.classList.add('on'); $('#help').classList.remove('on');
-  t.onclick = () => { t.classList.remove('on'); view(openCard, m.id); };
+  t.onclick = () => { t.classList.remove('on'); openCard(m.id); };
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 5000);
   sfx('quest');
   try{ navigator.vibrate && navigator.vibrate([60, 40, 60]); }catch{}

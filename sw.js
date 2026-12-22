@@ -17,6 +17,9 @@ self.addEventListener('push', e => {
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',
       tag: d.tag || undefined,
+      renotify: !!d.tag,          // 같은 tag여도 매번 배너로 떠오르게
+      vibrate: [90, 50, 90],
+      requireInteraction: false,
       data: { url: d.url || './' }
     });
     // 2) 알림창 현황 (설정에서 켰을 때만): 같은 tag로 덮어써서 항상 최신 현황 하나만
